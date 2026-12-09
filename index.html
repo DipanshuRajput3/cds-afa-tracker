@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CDS AFA Pilot Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: Dipanshu's own CDS study log, opened every morning
+   IDEA a pilot's flight log: the plan is a route with waypoints, each day a sortie ticked into a logbook
+   PICTURE route band at true time scale, 30 Nov to 30 Jun: phase legs, waypoints, the aircraft at today, done days as green ticks
+   COLOUR IAF roundel on sky: sky-blue band, deep blue ink, saffron for today and deadlines, India green for done
+   TYPE Saira Condensed 800 + Saira
+   LAYOUT laptop: title and tabs, route band full width with countdowns, today's card left, week and revision right; phone: title, tabs, band, today's card, then the side panels */
+:root{color-scheme:light;--bg:#fff;--ink:#0c1b2c;--mut:#4a5c70;--line:#d3e1ed;--panel:#f1f7fc;--sky:#bfe0f7;--acc:#1667b0;--saf:#ff9933;--safsoft:#ffeedd;--neg:#a34d00;--grn:#138808;--ongrn:#fff;--grnp:rgba(19,136,8,.32);--grnsoft:#ddf3da;--yel:#fff1bf;--red:#ffe0db;--mis:rgba(12,27,44,.24);--p0:#e6f2fb;--p1:#cfe6f7;--p2:#a9d1f1;--p3:#7cb6e5;--p4:#4f97d4;--l0:#f7fbff;--l1:#7fb9e8;--l2:#3f8bd0;--l3:#1a5fa3;--l4:#0b3a6b;--l5:#0c1b2c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#07121d;--ink:#e4edf6;--mut:#9cb0c5;--line:#20354a;--panel:#0c1b2a;--sky:#0f2e49;--acc:#6db3ef;--saf:#ff9f45;--safsoft:#3b250f;--neg:#ffb36b;--grn:#3cbf39;--ongrn:#03140a;--grnp:rgba(60,191,57,.35);--grnsoft:#123a18;--yel:#3a3210;--red:#3d1914;--mis:rgba(228,237,246,.26);--p0:#0f2436;--p1:#132f48;--p2:#193f60;--p3:#20527c;--p4:#296799;--l0:#d8ecfb;--l1:#8cc3ee;--l2:#4f9ad8;--l3:#2f78bb;--l4:#1d5a92;--l5:#e4edf6}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#07121d;--ink:#e4edf6;--mut:#9cb0c5;--line:#20354a;--panel:#0c1b2a;--sky:#0f2e49;--acc:#6db3ef;--saf:#ff9f45;--safsoft:#3b250f;--neg:#ffb36b;--grn:#3cbf39;--ongrn:#03140a;--grnp:rgba(60,191,57,.35);--grnsoft:#123a18;--yel:#3a3210;--red:#3d1914;--mis:rgba(228,237,246,.26);--p0:#0f2436;--p1:#132f48;--p2:#193f60;--p3:#20527c;--p4:#296799;--l0:#d8ecfb;--l1:#8cc3ee;--l2:#4f9ad8;--l3:#2f78bb;--l4:#1d5a92;--l5:#e4edf6}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(16px,4vw)}
+h1,h2,h3,h4{font-family:"Saira Condensed",Saira,system-ui,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(30px,4.6vw,46px);font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800}
+h3{font-size:20px;font-weight:700;margin-bottom:8px}
+h3 small{font:500 15px Saira,system-ui,sans-serif;color:var(--mut)}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;padding-top:22px}
+.who{margin:6px 0 0;color:var(--mut);font-size:15px}
+.who b{color:var(--ink)}
+.hr{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sync{font-size:13px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.sync.ok{color:var(--grn);border-color:var(--grn)}
+.sync.warn{color:var(--ink);background:var(--safsoft);border-color:var(--saf)}
+.doc{font-size:14px;font-weight:700;color:var(--acc);text-decoration:none}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-top:14px;border-bottom:1px solid var(--line)}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;background:none;padding:10px 14px 9px;min-height:44px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--saf)}
+.band{background:var(--sky);padding-block:12px 16px}
+.route{position:relative;height:118px}
+.route svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.route text{font:600 13px Saira,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sky);stroke-width:4px;stroke-linejoin:round}
+.route text.main{font-weight:800}
+.route text.pl{font-weight:500}
+.leg0{fill:var(--l0)}
+.leg1{fill:var(--l1)}
+.leg2{fill:var(--l2)}
+.leg3{fill:var(--l3)}
+.leg4{fill:var(--l4)}
+.leg5{fill:var(--l5)}
+.tick{fill:var(--grnp)}
+.tick.full{fill:var(--grn)}
+.ssbleg{stroke:var(--l3);stroke-width:4;stroke-dasharray:9 6;stroke-linecap:round}
+.stem{stroke:var(--ink);stroke-width:1;opacity:.45}
+.wp{fill:var(--saf);stroke:var(--ink);stroke-width:1.2}
+.wp.cp{fill:var(--sky)}
+.plane{fill:var(--saf);stroke:var(--ink);stroke-width:1.3;stroke-linejoin:round}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:6px}
+.past{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.evl{display:grid;gap:8px;margin-top:10px}
+.evr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.evr input[type=text]{flex:1 1 150px;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.evr .mini{margin:0}
+.evr .mini input[type=radio]{width:20px;height:20px;accent-color:var(--acc)}
+.chip{background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;border:2px solid transparent}
+.chip .ct{font-size:14px;font-weight:600;color:var(--mut)}
+.chip b{font:800 clamp(26px,3.2vw,34px)/1.05 "Saira Condensed",Saira,sans-serif;white-space:nowrap}
+.chip .cs{font-size:13px;color:var(--mut)}
+.chip.hot{border-color:var(--saf);background:var(--safsoft)}
+.chip.main b{color:var(--acc)}
+.chip.ok b{color:var(--grn)}
+.mini{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-top:6px;cursor:pointer;min-height:32px}
+.mini input{width:20px;height:20px;margin:0;accent-color:var(--grn)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding-block:20px 4px;align-items:start}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.side{display:grid;gap:14px}
+.dnav{display:flex;align-items:center;gap:10px}
+.dnav .dt{flex:1}
+.ib{width:44px;height:44px;flex:none;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:26px;line-height:1;cursor:pointer}
+.ib:disabled{opacity:.35;cursor:default}
+.sub{margin:4px 0 0;color:var(--mut);font-size:15px}
+.tag{background:var(--saf);color:#1b0f00;font-weight:700;padding:1px 8px;border-radius:99px;font-size:13px;white-space:nowrap}
+.drow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+input[type=date]{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line);min-height:40px}
+.btn.warn{background:var(--saf);color:#1b0f00;border-color:var(--saf)}
+.theme{margin:12px 0 0}
+.note{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--safsoft);border-left:4px solid var(--saf);font-weight:700}
+.pbar{height:8px;border-radius:99px;background:var(--line);margin-top:14px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--grn);border-radius:99px}
+.pc{margin:4px 0 0;font-size:14px;color:var(--mut)}
+.slots{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.slot{position:relative;display:grid;grid-template-columns:26px 112px minmax(0,1fr);gap:4px 12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--bg)}
+.slot:hover,.ri:hover{border-color:var(--mut)}
+.slot input,.ri input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.box{width:24px;height:24px;border:2px solid var(--mut);border-radius:7px;margin-top:1px;display:grid;place-items:center;background:var(--bg)}
+input:checked+.box{background:var(--grn);border-color:var(--grn)}
+input:checked+.box::after{content:"";width:6px;height:11px;border:solid var(--ongrn);border-width:0 3px 3px 0;transform:translate(0,-1px) rotate(45deg)}
+input:focus-visible+.box{outline:3px solid var(--saf);outline-offset:2px}
+.sl b{display:block;font-weight:700}
+.sl i{font-style:normal;color:var(--mut);font-size:14px}
+.slot.on{background:var(--panel)}
+.slot.on .st{color:var(--mut)}
+.hint{margin:12px 0 0;font-size:14px;color:var(--mut)}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.c{position:relative;border:0;border-radius:8px;min-height:38px;padding:3px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:var(--ink);font-weight:600;font-size:14px;line-height:1.1}
+.wk .c{min-height:56px}
+.c .wd{font-size:13px;font-weight:500;position:relative;z-index:1}
+.c .dn{position:relative;z-index:1}
+.ph0{background:var(--p0)}
+.ph1{background:var(--p1)}
+.ph2{background:var(--p2)}
+.ph3{background:var(--p3)}
+.ph4{background:var(--p4)}
+.c.miss,.sw.miss{background-image:linear-gradient(135deg,transparent 46%,var(--mis) 46%,var(--mis) 54%,transparent 54%)}
+.c.done{background:var(--grn);color:var(--ongrn)}
+.c .part{position:absolute;left:0;right:0;bottom:0;background:var(--grnp)}
+.c.today{box-shadow:inset 0 0 0 3px var(--saf)}
+.c.sel{outline:2px solid var(--ink);outline-offset:1px}
+.c .ms{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--saf);box-shadow:0 0 0 1.5px var(--bg)}
+.c .tl{position:absolute;right:3px;bottom:1px;font-size:12px;font-weight:800;z-index:1}
+.c:focus-visible{outline:3px solid var(--saf);outline-offset:1px}
+.c.pad{visibility:hidden}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats b{display:block;font:800 30px/1.05 "Saira Condensed",Saira,sans-serif;white-space:nowrap}
+.stats small{font-size:17px;color:var(--mut);font-weight:600}
+.stats span{font-size:14px;color:var(--mut)}
+.rlist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.ri{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);cursor:pointer;font-size:15px}
+.ri .box{width:22px;height:22px}
+.ri small{display:block;color:var(--mut);font-size:13px}
+.rh{margin:10px 0 0;font-weight:700;font-size:15px}
+.rh.warn,.neg{color:var(--neg)}
+.lnk{border:0;background:none;color:var(--acc);font-weight:700;padding:8px 0;cursor:pointer;min-height:40px}
+.empty{color:var(--mut);margin:6px 0 0;font-size:15px}
+.tm{padding:10px 0 0}
+.tm p{margin:0}
+.tmi{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px}
+.tmi label{display:flex;flex-direction:column;font-size:13px;font-weight:600;color:var(--mut);gap:2px}
+.tmi input[type=number]{width:84px;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.tmi .dn2{flex-direction:row;align-items:center;gap:6px;min-height:40px;color:var(--ink)}
+.tmi .dn2 input{width:20px;height:20px;accent-color:var(--grn)}
+.clash{display:block;font-size:13px;color:var(--neg);font-weight:600}
+.vh{padding-top:22px}
+.vh p{margin:6px 0 0;color:var(--mut);max-width:72ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:16px;height:16px;border-radius:4px;display:inline-block;flex:none}
+.sw.done{background:var(--grn)}
+.sw.partl{background:linear-gradient(to top,var(--grnp) 50%,var(--p1) 50%)}
+.sw.todayl{background:var(--p1);box-shadow:inset 0 0 0 3px var(--saf)}
+.sw.msl{width:10px;height:10px;border-radius:50%;background:var(--saf)}
+.lb{display:grid;gap:6px;margin-top:14px}
+.lbr{display:grid;grid-template-columns:64px repeat(7,minmax(0,1fr)) minmax(0,1.7fr);gap:6px;align-items:center}
+.lbr .c{min-height:40px}
+.lbh{font-size:13px;color:var(--mut);text-align:center;font-weight:600}
+.lbh .wt{text-align:left}
+.wl{font-size:14px;font-weight:700;line-height:1.15}
+.wl small{display:block;font-weight:500;color:var(--mut);font-size:13px}
+.wt{font-size:14px;line-height:1.25;padding-left:6px}
+.wt small{color:var(--mut);margin-left:4px;white-space:nowrap;font-size:13px}
+.startbox{margin-top:14px;max-width:760px}
+.startbox .note{font-weight:600}
+.search{margin-top:22px;display:grid;gap:6px;max-width:520px}
+.search label{font-weight:700}
+.search input,.tools input[type=search]{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.cnt{color:var(--mut);margin:10px 0 0;font-size:14px}
+.res{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.res button,.notes button{width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:15px;min-height:44px}
+.res b,.notes b{margin-right:6px;white-space:nowrap}
+mark{background:var(--safsoft);color:inherit;border-bottom:2px solid var(--saf)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile b{display:block;font:800 30px/1.05 "Saira Condensed",Saira,sans-serif;white-space:nowrap}
+.tile span{font-size:14px;color:var(--mut)}
+.tile.hot{background:var(--safsoft);border-color:var(--saf)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:8px 12px;min-height:42px;font-weight:600;color:var(--mut);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rl,.sy{display:grid;gap:8px;margin-top:12px}
+.rr,.sr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.rt b{font-weight:600}
+.rt small{display:block;color:var(--mut);font-size:13px}
+.rc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rb{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:66px;min-height:44px;padding:3px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:13px;line-height:1.2}
+.rb span{font-weight:800}
+.rb.over{background:var(--safsoft);border-color:var(--saf)}
+.rb.due{box-shadow:inset 0 0 0 2px var(--saf)}
+.rb.ok{background:var(--grn);border-color:var(--grn);color:var(--ongrn)}
+select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:4px 8px;font-size:15px}
+.tg{min-width:46px;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-weight:700;cursor:pointer;font-size:14px}
+.tg[aria-pressed=true]{background:var(--grn);border-color:var(--grn);color:var(--ongrn)}
+.pri{font-weight:700;white-space:nowrap}
+.pri.hi{color:var(--neg)}
+.sh{margin-top:22px}
+.bars{display:grid;gap:8px;margin-top:14px;max-width:720px}
+.bar{display:grid;grid-template-columns:76px minmax(0,1fr) max-content;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.bt{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.bt i{display:block;height:100%;background:var(--grn)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.t2{padding-top:14px}
+.chart{position:relative;height:260px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.chart text{font:500 13px Saira,system-ui,sans-serif;fill:var(--mut)}
+.chart .lv{font-weight:700;fill:var(--ink)}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .cut{fill:var(--line);opacity:.75}
+.chart .tgt{fill:none;stroke:var(--mut);stroke-width:2;stroke-dasharray:6 4}
+.chart .act{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-linejoin:round}
+.chart .dot{fill:var(--acc);stroke:var(--panel);stroke-width:2}
+.chart .hl{stroke:var(--mut);stroke-width:1}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:8px;width:max-content;max-width:230px;z-index:3}
+.calc{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.calc label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+.calc input,.calc select{min-height:44px;font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.cout{margin-top:12px;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.cout b{font:800 32px/1 "Saira Condensed",Saira,sans-serif}
+.cout p{margin:6px 0 0}
+.fn{font-size:14px;color:var(--mut);margin:10px 0 0}
+.scroll{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap}
+td small{display:block;color:var(--mut)}
+.tt input[type=number]{width:76px;min-height:40px;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:16px}
+.tt input[type=text]{width:100%;min-width:110px;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:16px}
+.tt input[type=checkbox]{width:22px;height:22px;accent-color:var(--grn)}
+.tt tr.pend td:first-child{box-shadow:inset 4px 0 0 var(--saf)}
+.tt tr.today td{background:var(--safsoft)}
+.na{color:var(--mut)}
+.gap.pos{color:var(--grn)}
+.gap.neg{color:var(--neg)}
+.stt{font-style:normal;font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap;color:var(--ink)}
+.stt.ok{background:var(--grnsoft)}
+.stt.rep{background:var(--yel)}
+.stt.est{background:var(--red)}
+.how{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:14px}
+.how section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.how p{margin:4px 0;font-size:15px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 0;padding:0;list-style:none}
+.flow li{background:var(--sky);border-radius:12px;padding:12px 14px;display:grid;gap:4px}
+.flow b{font:800 22px/1.05 "Saira Condensed",Saira,sans-serif}
+.flow span{font-size:14px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;margin-top:10px}
+.ac{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ac.cut{border-color:var(--saf);background:var(--safsoft)}
+.ac h4{font-size:19px;font-weight:700}
+.ac .as{margin:2px 0 8px;font-size:14px;color:var(--mut)}
+.ac dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}
+.ac dt{color:var(--mut);font-weight:600}
+.ac dd{margin:0}
+.notes{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.file{position:relative;overflow:hidden;cursor:pointer}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+textarea{width:100%;min-height:140px;margin-top:6px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.foot{padding-block:24px 34px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);margin-top:30px}
+.foot b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:calc(100% - 32px)}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.stack thead{display:none}.stack tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:4px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px;font-weight:600}.stack td.wide{grid-column:1/-1;display:block}.stack td.wide::before{display:block}.stack td.nap{display:none}.tt tr.pend td:first-child{box-shadow:none}.tt tr.pend{box-shadow:inset 4px 0 0 var(--saf);padding-left:10px}.ft td{display:block}.ft td::before{display:block}}
+@media (max-width:700px){.lbr{grid-template-columns:46px repeat(7,minmax(0,1fr))}.wt{grid-column:2/-1;padding:0 0 6px}.lbh .wt{display:none}}
+@media (max-width:620px){.rr,.sr{grid-template-columns:minmax(0,1fr)}.calc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.calc label:first-child{grid-column:1/-1}}
+@media (max-width:520px){.slot{grid-template-columns:26px minmax(0,1fr)}.slot .st{grid-column:2}.sl{display:flex;gap:8px;align-items:baseline}.ac dl{grid-template-columns:minmax(0,1fr)}.ac dd{margin-bottom:6px}}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <div>
+    <h1>CDS (AFA) Pilot Tracker</h1>
+    <p class="who"><b>Dipanshu Rajput</b> · Flying Branch: CDS 1 2027 se AFA Dundigal</p>
+  </div>
+  <div class="hr"><span id="sync" class="sync">Load ho raha hai</span></div>
+</header>
+<nav class="wrap tabs" id="tabs" aria-label="Sections">
+  <button data-act="tab" data-v="aaj">Aaj</button>
+  <button data-act="tab" data-v="plan">Plan</button>
+  <button data-act="tab" data-v="rev">Revision</button>
+  <button data-act="tab" data-v="tests">Tests</button>
+  <button data-act="tab" data-v="syl">Syllabus</button>
+  <button data-act="tab" data-v="ssb">SSB</button>
+  <button data-act="tab" data-v="afsb">AFSB</button>
+  <button data-act="tab" data-v="facts">Facts</button>
+</nav>
+<main id="view"></main>
+<footer class="wrap foot"><b>Dipanshu Rajput</b> · CDS (AFA) Pilot Tracker · Saara plan meri Excel "CDS_AFA_Complete_Plan_2.xlsx" se: Daily Plan, Revision Tracker, Test Log, Syllabus, SSB Plan, AFSB, Facts. Backup aur reset: Facts tab.</footer>
+<script type="application/json" id="plan">{"DAYS":[["2026-11-30",1,"P0 Setup","Setup + Diagnostic","Diagnostic: full CDS PYQ paper (3 hrs, timed)","Newspaper routine + note format set karo","Grammar diagnostic - 50 Q, gaps note karo","Mistake notebook + formula sheet revise","Running 3 km - steady pace","Current affairs 30m + vocab 10 words",""],["2026-12-01",1,"P0 Setup","Setup + Diagnostic","Diagnostic analysis - weak area list banao","Modern History: timeline 1757-1947 overview","Parts of Speech revision","Mistake notebook + formula sheet revise","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words",""],["2026-12-02",1,"P0 Setup","Setup + Diagnostic","Number System: divisibility rules, remainders","Geography: latitude, longitude, Indian states","Noun & Pronoun rules","Mistake notebook + formula sheet revise","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words","CDS 1 2027 NOTIFICATION aaj - poora padho, AFA eligibility confirm karo"],["2026-12-03",1,"P0 Setup","Setup + Diagnostic","HCF & LCM: methods + word problems","Polity: Constitution banna, Preamble","Word Power - Session 1-2","Mistake notebook + formula sheet revise","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words",""],["2026-12-04",1,"P0 Setup","Setup + Diagnostic","Week revision + formula sheet shuru","Defence: IAF structure, 7 commands, ranks & insignia","Comprehension - 2 passages","Mistake notebook + formula sheet revise","Running 4 km - endurance","Current affairs 30m + vocab 10 words",""],["2026-12-05",1,"P0 Setup","Setup + Diagnostic","Books order + mistake notebook banao + study desk setup","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words",""],["2026-12-06",1,"P0 Setup","Setup + Diagnostic","Routine lock karo + physical baseline test (kitna run kar paate ho)","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words","Diagnostic score Test Log mein daalo (baseline)"],["2026-12-07",2,"P0 Setup","Number System + Percentage","Decimals, Fractions, Simplification","Physics: Motion, Laws of Motion","Tenses - all 12 forms","R1 (7 din): Diagnostic: full CDS PYQ paper (3 hrs, timed)","Running 3 km - steady pace","Current affairs 30m + vocab 10 words",""],["2026-12-08",2,"P0 Setup","Number System + Percentage","Number System practice - 50 Q","Modern History: 1857 revolt","Spotting errors (tense) - 25 Q","R1 (7 din): Diagnostic analysis","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words",""],["2026-12-09",2,"P0 Setup","Number System + Percentage","Percentage: theory + application","Geography: Earth's interior, rocks, landforms","Articles: a/an/the rules","R1 (7 din): Number System: divisibility rules, remainders","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words",""],["2026-12-10",2,"P0 Setup","Number System + Percentage","Percentage practice - 50 Q timed","Polity: Fundamental Rights (Art 12-35)","Sentence improvement - 25 Q","R1 (7 din): HCF & LCM: methods + word problems","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words",""],["2026-12-11",2,"P0 Setup","Number System + Percentage","Maths week revision","Defence: IAF aircraft fleet","Cloze test - 2 sets","Mistake notebook + formula sheet revise","Running 4 km - endurance","Current affairs 30m + vocab 10 words","*** AFCAT 01/2027 FORM LAST DATE - 11:30 PM ***"],["2026-12-12",2,"P0 Setup","Number System + Percentage","Week revision + sectional test (Maths)","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words",""],["2026-12-13",2,"P0 Setup","Number System + Percentage","Week revision + sectional test (GK)","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words",""],["2026-12-14",3,"P0 Setup","Profit & Loss, Interest","Profit, Loss, Discount","Physics: Work, Energy, Power, Gravitation","Prepositions - rules","R1 (7 din): Decimals, Fractions, Simplification","Running 3 km - steady pace","Current affairs 30m + vocab 10 words",""],["2026-12-15",3,"P0 Setup","Profit & Loss, Interest","P&L practice - 50 Q","Modern History: Congress, moderates vs extremists","Spotting errors - 25 Q","R1 (7 din): Number System practice","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words",""],["2026-12-16",3,"P0 Setup","Profit & Loss, Interest","Simple Interest","Geography: Indian rivers & drainage","Conjunctions & Determiners","R1 (7 din): Percentage: theory + application","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words",""],["2026-12-17",3,"P0 Setup","Profit & Loss, Interest","Compound Interest","Polity: DPSP + Fundamental Duties","Sentence improvement - 25 Q","R1 (7 din): Percentage practice","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words",""],["2026-12-18",3,"P0 Setup","Profit & Loss, Interest","Revision + timed 30 Q","Defence: Missiles - Agni, BrahMos, Akash, Astra","Comprehension - 2 passages","Mistake notebook + formula sheet revise","Running 4 km - endurance","Current affairs 30m + vocab 10 words",""],["2026-12-19",3,"P0 Setup","Profit & Loss, Interest","Week revision + sectional test (English)","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words",""],["2026-12-20",3,"P0 Setup","Profit & Loss, Interest","Week revision + planning","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words",""],["2026-12-21",4,"P0 Setup","Ratio, Average, Mixture","Ratio & Proportion","Physics: Light - reflection, refraction, lens","Subject-Verb Agreement","R1 (7 din): Profit, Loss, Discount  |  R2 (21 din): Newspaper routine + note format set karo","Running 3 km - steady pace","Current affairs 30m + vocab 10 words",""],["2026-12-22",4,"P0 Setup","Ratio, Average, Mixture","Ratio practice + Partnership","Modern History: Gandhi era - NCM, CDM","Spotting errors - 25 Q","R1 (7 din): P&L practice  |  R2 (21 din): Modern History: timeline 1757-1947 overview","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words","*** CDS FORM LAST DATE - AFA ko PEHLI choice rakhna ***"],["2026-12-23",4,"P1 Foundation","Ratio, Average, Mixture","Average + age problems","Geography: Indian climate & monsoon","Active & Passive Voice","R1 (7 din): Simple Interest  |  R2 (21 din): Geography: latitude, longitude, Indian states","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words",""],["2026-12-24",4,"P1 Foundation","Ratio, Average, Mixture","Mixture & Alligation","Polity: President, PM, Council of Ministers","Sentence improvement - 25 Q","R1 (7 din): Compound Interest  |  R2 (21 din): Polity: Constitution banna, Preamble","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words",""],["2026-12-25",4,"P1 Foundation","Ratio, Average, Mixture","Revision + timed 30 Q","Defence: Joint exercises","Word ordering + para jumble","R2 (21 din): Defence: IAF structure, 7 commands, ranks & insignia","Running 4 km - endurance","Current affairs 30m + vocab 10 words",""],["2026-12-26",4,"P1 Foundation","Ratio, Average, Mixture","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words",""],["2026-12-27",4,"P1 Foundation","Ratio, Average, Mixture","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words",""],["2026-12-28",5,"P1 Foundation","Time & Work","Time & Work theory","Physics: Sound, Electricity, Magnetism","Narration (Direct-Indirect)","R1 (7 din): Ratio & Proportion  |  R2 (21 din): Physics: Motion, Laws of Motion","Running 3 km - steady pace","Current affairs 30m + vocab 10 words",""],["2026-12-29",5,"P1 Foundation","Time & Work","Time & Work practice - 50 Q","Modern History: Quit India, Partition","Spotting errors - 25 Q","R1 (7 din): Ratio practice + Partnership  |  R2 (21 din): Modern History: 1857 revolt","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words",""],["2026-12-30",5,"P1 Foundation","Time & Work","Pipes & Cisterns","Geography: Soil, Agriculture, Crops","Modals & Conditionals","R1 (7 din): Average + age problems  |  R2 (21 din): Geography: Earth's interior, rocks, landforms","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words",""],["2026-12-31",5,"P1 Foundation","Time & Work","Efficiency, wages + timed set","Polity: Parliament - LS, RS, lawmaking","Sentence improvement - 25 Q","R1 (7 din): Mixture & Alligation  |  R2 (21 din): Polity: Fundamental Rights (Art 12-35)","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words",""],["2027-01-01",5,"P1 Foundation","Time & Work","Revision","Defence: Operations + gallantry awards","Comprehension + Cloze","R2 (21 din): Defence: IAF aircraft fleet","Running 4 km - endurance","Current affairs 30m + vocab 10 words",""],["2027-01-02",5,"P1 Foundation","Time & Work","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words",""],["2027-01-03",5,"P1 Foundation","Time & Work","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words",""],["2027-01-04",6,"P1 Foundation","Time, Speed, Distance","TSD theory","Chemistry: Matter, Atoms, Molecules","Spotting errors - saare rules","R1 (7 din): Time & Work theory  |  R2 (21 din): Physics: Work, Energy, Power, Gravitation","Running 3 km - steady pace","Current affairs 30m + vocab 10 words",""],["2027-01-05",6,"P1 Foundation","Time, Speed, Distance","Trains problems","Ancient History: Indus Valley, Vedic age","Spotting errors - 50 Q","R1 (7 din): Time & Work practice  |  R2 (21 din): Modern History: Congress, moderates vs extremists","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words",""],["2027-01-06",6,"P1 Foundation","Time, Speed, Distance","Boats & Streams","Geography: Minerals & Energy resources","Pronoun, adjective, adverb errors","R1 (7 din): Pipes & Cisterns  |  R2 (21 din): Geography: Indian rivers & drainage","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words",""],["2027-01-07",6,"P1 Foundation","Time, Speed, Distance","Relative speed, races - timed","Polity: Judiciary - SC, HC","Spotting errors - 50 Q","R1 (7 din): Efficiency, wages + timed set  |  R2 (21 din): Polity: DPSP + Fundamental Duties","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words",""],["2027-01-08",6,"P1 Foundation","Time, Speed, Distance","Revision","Defence: DRDO, HAL, ISRO projects","Comprehension - 3 passages","R2 (21 din): Defence: Missiles - Agni, BrahMos, Akash, Astra","Running 4 km - endurance","Current affairs 30m + vocab 10 words",""],["2027-01-09",6,"P1 Foundation","Time, Speed, Distance","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words",""],["2027-01-10",6,"P1 Foundation","Time, Speed, Distance","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words",""],["2027-01-11",7,"P1 Foundation","Algebra","Polynomials & factorisation","Chemistry: Periodic table, Acids, Bases","Sentence improvement - rules","R1 (7 din): TSD theory  |  R2 (21 din): Physics: Light - reflection, refraction, lens","Running 3 km - steady pace","Current affairs 30m + vocab 10 words",""],["2027-01-12",7,"P1 Foundation","Algebra","Linear equations","Medieval History: Delhi Sultanate, Mughals","Sentence improvement - 50 Q","R1 (7 din): Trains problems  |  R2 (21 din): Modern History: Gandhi era - NCM, CDM","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words",""],["2027-01-13",7,"P1 Foundation","Algebra","Quadratic equations","Geography: Indian industries & transport","Idioms & Phrases - 100","R1 (7 din): Boats & Streams  |  R2 (21 din): Geography: Indian climate & monsoon","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words",""],["2027-01-14",7,"P1 Foundation","Algebra","Algebraic identities - timed","Economy: GDP, inflation, budget","Synonyms & Antonyms - 100","R1 (7 din): Relative speed, races  |  R2 (21 din): Polity: President, PM, Council of Ministers","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words",""],["2027-01-15",7,"P1 Foundation","Algebra","Revision","Defence: last 6 months ki news","Comprehension + Cloze","R2 (21 din): Defence: Joint exercises","Running 4 km - endurance","Current affairs 30m + vocab 10 words",""],["2027-01-16",7,"P1 Foundation","Algebra","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words",""],["2027-01-17",7,"P1 Foundation","Algebra","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words",""],["2027-01-18",8,"P1 Foundation","TRIGONOMETRY","Trig ratios + identities","Biology: Cell, Tissues","Word Power - roots & prefixes 1","R1 (7 din): Polynomials & factorisation  |  R2 (21 din): Physics: Sound, Electricity, Magnetism","Running 3 km - steady pace","Current affairs 30m + vocab 10 words",""],["2027-01-19",8,"P1 Foundation","TRIGONOMETRY","Trig identities practice - 40 Q","Modern History - revision 1","Spotting errors - 25 Q","R1 (7 din): Linear equations  |  R2 (21 din): Modern History: Quit India, Partition","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words",""],["2027-01-20",8,"P1 Foundation","TRIGONOMETRY","Complementary angles, values table","World Geography: continents, oceans","Word Power - roots & suffixes 2","R1 (7 din): Quadratic equations  |  R2 (21 din): Geography: Soil, Agriculture, Crops","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words",""],["2027-01-21",8,"P1 Foundation","TRIGONOMETRY","Trigonometry practice - 50 Q","Economy: Banking, RBI, GST","Sentence improvement - 25 Q","R1 (7 din): Algebraic identities  |  R2 (21 din): Polity: Parliament - LS, RS, lawmaking","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words",""],["2027-01-22",8,"P1 Foundation","TRIGONOMETRY","Revision + trig formula sheet","Defence & current affairs roundup","Para jumble + word ordering","R2 (21 din): Defence: Operations + gallantry awards","Running 4 km - endurance","Current affairs 30m + vocab 10 words",""],["2027-01-23",8,"P1 Foundation","TRIGONOMETRY","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words",""],["2027-01-24",8,"P1 Foundation","TRIGONOMETRY","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words",""],["2027-01-25",9,"P1 Foundation","Heights & Distances + AFCAT","Heights & Distances theory","Biology: Life processes, nutrition","AFCAT: synonyms, antonyms, idioms","R1 (7 din): Trig ratios + identities  |  R2 (21 din): Chemistry: Matter, Atoms, Molecules","Running 3 km - steady pace","Current affairs 30m + vocab 10 words",""],["2027-01-26",9,"P1 Foundation","Heights & Distances + AFCAT","H&D practice - 40 Q","AFCAT revision: General Awareness","AFCAT: error detection + cloze","R1 (7 din): Trig identities practice  |  R2 (21 din): Ancient History: Indus Valley, Vedic age","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words",""],["2027-01-27",9,"P1 Foundation","Heights & Distances + AFCAT","AFCAT revision: numerical ability","AFCAT revision: current affairs","AFCAT: comprehension","R1 (7 din): Complementary angles, values table  |  R2 (21 din): Geography: Minerals & Energy resources","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words",""],["2027-01-28",9,"P1 Foundation","Heights & Distances + AFCAT","AFCAT revision: reasoning + military aptitude","AFCAT revision: defence GK","Light revision","R1 (7 din): Trigonometry practice  |  R2 (21 din): Polity: Judiciary - SC, HC","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words",""],["2027-01-29",9,"P1 Foundation","Heights & Distances + AFCAT","AFCAT: light revision only","Rest - exam se pehle load mat lo","Rest","R2 (21 din): Defence: DRDO, HAL, ISRO projects","Running 4 km - endurance","Current affairs 30m + vocab 10 words",""],["2027-01-30",9,"P1 Foundation","Heights & Distances + AFCAT","AFCAT: admit card, Aadhaar, 2nd photo ID, 2 photos ready. Light revision","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words",""],["2027-01-31",9,"P1 Foundation","Heights & Distances + AFCAT","*** AFCAT 01/2027 EXAM - 10 AM to 12 noon ***","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words","*** AFCAT EXAM - 10 AM to 12 noon ***"],["2027-02-01",10,"P2 Practice+Speed","GEOMETRY - triangles","Lines, angles, parallel lines","Biology: Human body systems","Comprehension technique","R1 (7 din): Heights & Distances theory  |  R2 (21 din): Chemistry: Periodic table, Acids, Bases","Running 3 km - steady pace","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-02",10,"P2 Practice+Speed","GEOMETRY - triangles","Triangles: properties & congruence","Ancient History: Mauryas, Guptas","Comprehension - 3 passages timed","R1 (7 din): H&D practice  |  R2 (21 din): Medieval History: Delhi Sultanate, Mughals","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-03",10,"P2 Practice+Speed","GEOMETRY - triangles","Triangles: similarity, centres","Geography: Physical India","Cloze test technique","R2 (21 din): Geography: Indian industries & transport","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-04",10,"P2 Practice+Speed","GEOMETRY - triangles","Geometry practice - 50 Q","Polity: Centre-State, Emergency","Cloze test - 4 sets","R2 (21 din): Economy: GDP, inflation, budget","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-05",10,"P2 Practice+Speed","GEOMETRY - triangles","Revision","Defence & current affairs","Full English PYQ paper","R2 (21 din): Defence: last 6 months ki news","Running 4 km - endurance","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-06",10,"P2 Practice+Speed","GEOMETRY - triangles","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-07",10,"P2 Practice+Speed","GEOMETRY - triangles","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-08",11,"P2 Practice+Speed","GEOMETRY - circles","Circles: chords, tangents, arcs","Biology: Diseases, genetics, ecology","English PYQ paper 1 + analysis","R1 (7 din): Lines, angles, parallel lines  |  R2 (21 din): Biology: Cell, Tissues","Running 3 km - steady pace","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-09",11,"P2 Practice+Speed","GEOMETRY - circles","Circles practice - 40 Q","Medieval History: Bhakti, Sufi, Marathas","Error areas - 40 Q","R1 (7 din): Triangles: properties & congruence","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-10",11,"P2 Practice+Speed","GEOMETRY - circles","Quadrilaterals & polygons","Geography: world + Indian rivers","English PYQ paper 2 + analysis","R1 (7 din): Triangles: similarity, centres  |  R2 (21 din): World Geography: continents, oceans","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-11",11,"P2 Practice+Speed","GEOMETRY - circles","Geometry mixed - 50 Q","Economy: Five Year Plans, schemes","Vocabulary - 100 words revision","R1 (7 din): Geometry practice  |  R2 (21 din): Economy: Banking, RBI, GST","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-12",11,"P2 Practice+Speed","GEOMETRY - circles","Revision + theorem sheet","Defence & current affairs","Grammar weak-rule revision","R2 (21 din): Defence & current affairs roundup","Running 4 km - endurance","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-13",11,"P2 Practice+Speed","GEOMETRY - circles","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-14",11,"P2 Practice+Speed","GEOMETRY - circles","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-15",12,"P2 Practice+Speed","MENSURATION 2D","Area: triangle, rectangle, square","Physics - revision 1","Grammar: tenses + articles","R1 (7 din): Circles: chords, tangents, arcs  |  R2 (21 din): Biology: Life processes, nutrition","Running 3 km - steady pace","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-16",12,"P2 Practice+Speed","MENSURATION 2D","Circle, sector, segment","Modern History - revision 2","Grammar: prepositions + conjunctions","R1 (7 din): Circles practice","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-17",12,"P2 Practice+Speed","MENSURATION 2D","Trapezium, parallelogram, rhombus","World Geography: climate zones","Grammar: voice + narration","R1 (7 din): Quadrilaterals & polygons","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-18",12,"P2 Practice+Speed","MENSURATION 2D","Mensuration 2D - 50 Q","Polity: constitutional bodies, ECI","Grammar: SV agreement + modals","R1 (7 din): Geometry mixed","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-19",12,"P2 Practice+Speed","MENSURATION 2D","Revision","Defence & current affairs","Mixed English PYQ - 60 Q","R2 (21 din): Rest - exam se pehle load mat lo","Running 4 km - endurance","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-20",12,"P2 Practice+Speed","MENSURATION 2D","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-21",12,"P2 Practice+Speed","MENSURATION 2D","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-22",13,"P2 Practice+Speed","MENSURATION 3D","Cube & cuboid","Chemistry - full revision","Vocabulary - roots consolidation","R1 (7 din): Area: triangle, rectangle, square  |  R2 (21 din): Biology: Human body systems","Running 3 km - steady pace","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-23",13,"P2 Practice+Speed","MENSURATION 3D","Cylinder & cone","Ancient + Medieval revision","Idioms - 100 revision","R1 (7 din): Circle, sector, segment  |  R2 (21 din): Ancient History: Mauryas, Guptas","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-24",13,"P2 Practice+Speed","MENSURATION 3D","Sphere, hemisphere, frustum","Geography: world climate, vegetation","Synonyms/Antonyms - 150","R1 (7 din): Trapezium, parallelogram, rhombus  |  R2 (21 din): Geography: Physical India","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-25",13,"P2 Practice+Speed","MENSURATION 3D","Mensuration 3D - 50 Q","Economy - full revision","One-word substitution - 100","R1 (7 din): Mensuration 2D  |  R2 (21 din): Polity: Centre-State, Emergency","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-26",13,"P2 Practice+Speed","MENSURATION 3D","Revision + formula sheet","Defence & current affairs","English PYQ + analysis","R2 (21 din): Defence & current affairs","Running 4 km - endurance","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-27",13,"P2 Practice+Speed","MENSURATION 3D","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-02-28",13,"P2 Practice+Speed","MENSURATION 3D","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT","Checkpoint: mock total 160+/300"],["2027-03-01",14,"P2 Practice+Speed","Algebra + Statistics","Algebra revision + hard problems","Biology - full revision","English PYQ paper 1","R1 (7 din): Cube & cuboid  |  R2 (21 din): Biology: Diseases, genetics, ecology","Running 3 km - steady pace","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-02",14,"P2 Practice+Speed","Algebra + Statistics","Statistics: mean, median, mode","Art & Culture, Books, Awards","Analysis + error areas","R1 (7 din): Cylinder & cone  |  R2 (21 din): Medieval History: Bhakti, Sufi, Marathas","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-03",14,"P2 Practice+Speed","Algebra + Statistics","Data interpretation: bar, pie, line","Geography - full revision","English PYQ paper 2","R1 (7 din): Sphere, hemisphere, frustum  |  R2 (21 din): Geography: world + Indian rivers","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-04",14,"P2 Practice+Speed","Algebra + Statistics","Mixed Maths - 50 Q","Polity - full revision","Analysis + vocabulary","R1 (7 din): Mensuration 3D  |  R2 (21 din): Economy: Five Year Plans, schemes","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-05",14,"P2 Practice+Speed","Algebra + Statistics","Revision","Defence & current affairs","Weak rules - targeted practice","R2 (21 din): Defence & current affairs","Running 4 km - endurance","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-06",14,"P2 Practice+Speed","Algebra + Statistics","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-07",14,"P2 Practice+Speed","Algebra + Statistics","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-08",15,"P2 Practice+Speed","Maths speed + Defence","Full Maths paper (100Q, 2h) timed","Defence: aircraft - fighter, transport, heli, UAV","Error-prone rules only","Mistake notebook + formula sheet revise","Running 3 km - steady pace","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-09",15,"P2 Practice+Speed","Maths speed + Defence","Analysis + weak topic fix","Defence: missiles, radars, air defence","Spotting errors - 50 Q","R1 (7 din): Statistics: mean, median, mode","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-10",15,"P2 Practice+Speed","Maths speed + Defence","Full Maths paper (100Q, 2h) timed","Defence: exercises, operations, commands","Sentence improvement - 50 Q","R1 (7 din): Data interpretation: bar, pie, line  |  R2 (21 din): World Geography: climate zones","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-11",15,"P2 Practice+Speed","Maths speed + Defence","Analysis + weak topic fix","Defence: DRDO/HAL + acquisitions","Vocabulary final list","R1 (7 din): Mixed Maths  |  R2 (21 din): Polity: constitutional bodies, ECI","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-12",15,"P2 Practice+Speed","Maths speed + Defence","Formula sheet finalise - ek page","Defence & CA - consolidated notes","Comprehension + cloze - 2 sets","R2 (21 din): Defence & current affairs","Running 4 km - endurance","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-13",15,"P2 Practice+Speed","Maths speed + Defence","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Mistake notebook + formula sheet revise","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-14",15,"P2 Practice+Speed","Maths speed + Defence","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Mistake notebook + formula sheet revise","Rest ya 20 min walk","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT","Checkpoint: mock total 175+/300"],["2027-03-15",16,"P2 Practice+Speed","REVISION: Maths + History/Geo","Revision: arithmetic (all)","History: Ancient - fast revision","Grammar rules sheet revision","R1 (7 din): Full Maths paper (100Q, 2h) timed","Running 3 km - steady pace","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-16",16,"P3 Revision+Mocks","REVISION: Maths + History/Geo","Revision: algebra + trigonometry","History: Medieval - fast revision","Vocabulary - 200 words","Phase 3: poora din revision - R1/R2 band","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-17",16,"P3 Revision+Mocks","REVISION: Maths + History/Geo","Revision: geometry + mensuration","History: Modern - fast revision","Idioms + one-word revision","Phase 3: poora din revision - R1/R2 band","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-18",16,"P3 Revision+Mocks","REVISION: Maths + History/Geo","Mistake notebook - sab dobara solve","Geography: Indian - fast revision","Mixed practice - 50 Q","Phase 3: poora din revision - R1/R2 band","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-19",16,"P3 Revision+Mocks","REVISION: Maths + History/Geo","Formula sheet revision","Geography: World + Defence & CA","Comprehension - 2 passages","Phase 3: poora din revision - R1/R2 band","Running 4 km - endurance","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-20",16,"P3 Revision+Mocks","REVISION: Maths + History/Geo","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Phase 3: poora din revision - R1/R2 band","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-21",16,"P3 Revision+Mocks","REVISION: Maths + History/Geo","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Phase 3: poora din revision - R1/R2 band","Rest ya 20 min walk","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-22",17,"P3 Revision+Mocks","REVISION: GK static","Mock ki galtiyan - arithmetic","Physics - final revision","Weak rules - 40 Q","Phase 3: poora din revision - R1/R2 band","Running 3 km - steady pace","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-23",17,"P3 Revision+Mocks","REVISION: GK static","Mock ki galtiyan - geometry/trig","Chemistry - final revision","Vocabulary final revision","Phase 3: poora din revision - R1/R2 band","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-24",17,"P3 Revision+Mocks","REVISION: GK static","Timed set - 50 Q in 50 min","Biology - final revision","Comprehension - 3 passages","Phase 3: poora din revision - R1/R2 band","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-25",17,"P3 Revision+Mocks","REVISION: GK static","Timed set - 50 Q in 50 min","Polity - final revision","Cloze + para jumble - 30 Q","Phase 3: poora din revision - R1/R2 band","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-26",17,"P3 Revision+Mocks","REVISION: GK static","Formula sheet + mistake notebook","Economy + Defence & CA","Mixed English - 60 Q","Phase 3: poora din revision - R1/R2 band","Running 4 km - endurance","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-27",17,"P3 Revision+Mocks","REVISION: GK static","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Phase 3: poora din revision - R1/R2 band","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-28",17,"P3 Revision+Mocks","REVISION: GK static","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Phase 3: poora din revision - R1/R2 band","Rest ya 20 min walk","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-29",18,"P3 Revision+Mocks","REVISION: Polity, Eco, Defence","Timed set - 50 Q","Polity - revision 2","Grammar rules - final sheet","Phase 3: poora din revision - R1/R2 band","Running 3 km - steady pace","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-30",18,"P3 Revision+Mocks","REVISION: Polity, Eco, Defence","Mistake notebook revision","Economy - revision 2","Spotting errors - 40 Q","Phase 3: poora din revision - R1/R2 band","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-03-31",18,"P3 Revision+Mocks","REVISION: Polity, Eco, Defence","Timed set - 50 Q","Defence - consolidated notes","Sentence improvement - 40 Q","Phase 3: poora din revision - R1/R2 band","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-04-01",18,"P3 Revision+Mocks","REVISION: Polity, Eco, Defence","Formula sheet revision","Art, Culture, Awards, Sports","Vocabulary - final","Phase 3: poora din revision - R1/R2 band","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-04-02",18,"P3 Revision+Mocks","REVISION: Polity, Eco, Defence","Light practice only","Current affairs: Sep-Dec 2026","Comprehension - 2 passages","Phase 3: poora din revision - R1/R2 band","Running 4 km - endurance","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-04-03",18,"P3 Revision+Mocks","REVISION: Polity, Eco, Defence","Week revision + SECTIONAL TEST (1 paper) + mistake notebook update","","","Phase 3: poora din revision - R1/R2 band","Rope climb / swimming / sports","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-04-04",18,"P3 Revision+Mocks","REVISION: Polity, Eco, Defence","FULL MOCK (3 papers, 10 AM timing) + 2 hrs analysis","","","Phase 3: poora din revision - R1/R2 band","Rest ya 20 min walk","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-04-05",19,"P3 Revision+Mocks","EXAM WEEK","Formula sheet only","Current affairs: Jan-Mar 2027","Grammar sheet only","Phase 3: poora din revision - R1/R2 band","Running 3 km - steady pace","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-04-06",19,"P3 Revision+Mocks","EXAM WEEK","Mistake notebook only","Current affairs: consolidated","Vocabulary final list","Phase 3: poora din revision - R1/R2 band","Push-ups, sit-ups, planks - 4 sets","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-04-07",19,"P3 Revision+Mocks","EXAM WEEK","Light timed set - 30 Q","Defence notes - final read","Light comprehension - 1 passage","Phase 3: poora din revision - R1/R2 band","Running 2 km fast + 6 sprints","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT",""],["2027-04-08",19,"P3 Revision+Mocks","EXAM WEEK","LAST MOCK (3 papers)","LAST MOCK (3 papers)","LAST MOCK (3 papers)","Phase 3: poora din revision - R1/R2 band","Chin-ups / pull-ups + core","Current affairs 30m + vocab 10 words + 10 WAT + 5 SRT","LAST MOCK - target 190+/300"],["2027-04-09",19,"P4 Taper+Exam","EXAM WEEK","Formula sheet + mistake notebook","GK notes - final read","Grammar sheet - final read","Phase 3: poora din revision - R1/R2 band","Light - thakna nahi hai","Notes revision only - koi naya topic nahi",""],["2027-04-10",19,"P4 Taper+Exam","EXAM WEEK","Documents + admit card + centre ka route check. Padhai 2 hrs max","","","Phase 3: poora din revision - R1/R2 band","Light - thakna nahi hai","Notes revision only - koi naya topic nahi","Admit card, 2 photo ID, pen. Centre ka route check"],["2027-04-11",19,"P4 Taper+Exam","EXAM WEEK","*** CDS 1 2027 EXAM - 11 APRIL ***","","","Phase 3: poora din revision - R1/R2 band","Light - thakna nahi hai","Notes revision only - koi naya topic nahi","*** CDS 1 2027 EXAM ***"]],"REV":[["Newspaper routine + note format set karo","GK","2026-11-30","2026-12-07","2026-12-21","2027-03-24"],["Modern History: timeline 1757-1947 overview","GK","2026-12-01","2026-12-08","2026-12-22","2027-03-24"],["Number System: divisibility rules, remainders","Maths","2026-12-02","2026-12-09","2026-12-23","2027-03-17"],["Geography: latitude, longitude, Indian states","GK","2026-12-02","2026-12-09","2026-12-23","2027-03-24"],["HCF & LCM: methods + word problems","Maths","2026-12-03","2026-12-10","2026-12-24","2027-03-17"],["Polity: Constitution banna, Preamble","GK","2026-12-03","2026-12-10","2026-12-24","2027-03-24"],["Defence: IAF structure, 7 commands, ranks & insignia","GK","2026-12-04","2026-12-11","2026-12-25","2027-03-24"],["Decimals, Fractions, Simplification","Maths","2026-12-07","2026-12-14","2026-12-28","2027-03-17"],["Physics: Motion, Laws of Motion","GK","2026-12-07","2026-12-14","2026-12-28","2027-03-24"],["Number System practice - 50 Q","Maths","2026-12-08","2026-12-15","2026-12-29","2027-03-17"],["Modern History: 1857 revolt","GK","2026-12-08","2026-12-15","2026-12-29","2027-03-24"],["Percentage: theory + application","Maths","2026-12-09","2026-12-16","2026-12-30","2027-03-17"],["Geography: Earth's interior, rocks, landforms","GK","2026-12-09","2026-12-16","2026-12-30","2027-03-24"],["Percentage practice - 50 Q timed","Maths","2026-12-10","2026-12-17","2026-12-31","2027-03-17"],["Polity: Fundamental Rights (Art 12-35)","GK","2026-12-10","2026-12-17","2026-12-31","2027-03-24"],["Defence: IAF aircraft fleet","GK","2026-12-11","2026-12-18","2027-01-01","2027-03-24"],["Profit, Loss, Discount","Maths","2026-12-14","2026-12-21","2027-01-04","2027-03-17"],["Physics: Work, Energy, Power, Gravitation","GK","2026-12-14","2026-12-21","2027-01-04","2027-03-24"],["P&L practice - 50 Q","Maths","2026-12-15","2026-12-22","2027-01-05","2027-03-17"],["Modern History: Congress, moderates vs extremists","GK","2026-12-15","2026-12-22","2027-01-05","2027-03-24"],["Simple Interest","Maths","2026-12-16","2026-12-23","2027-01-06","2027-03-17"],["Geography: Indian rivers & drainage","GK","2026-12-16","2026-12-23","2027-01-06","2027-03-24"],["Compound Interest","Maths","2026-12-17","2026-12-24","2027-01-07","2027-03-17"],["Polity: DPSP + Fundamental Duties","GK","2026-12-17","2026-12-24","2027-01-07","2027-03-24"],["Defence: Missiles - Agni, BrahMos, Akash, Astra","GK","2026-12-18","2026-12-25","2027-01-08","2027-03-24"],["Ratio & Proportion","Maths","2026-12-21","2026-12-28","2027-01-11","2027-03-17"],["Physics: Light - reflection, refraction, lens","GK","2026-12-21","2026-12-28","2027-01-11","2027-03-24"],["Ratio practice + Partnership","Maths","2026-12-22","2026-12-29","2027-01-12","2027-03-17"],["Modern History: Gandhi era - NCM, CDM","GK","2026-12-22","2026-12-29","2027-01-12","2027-03-24"],["Average + age problems","Maths","2026-12-23","2026-12-30","2027-01-13","2027-03-17"],["Geography: Indian climate & monsoon","GK","2026-12-23","2026-12-30","2027-01-13","2027-03-24"],["Mixture & Alligation","Maths","2026-12-24","2026-12-31","2027-01-14","2027-03-17"],["Polity: President, PM, Council of Ministers","GK","2026-12-24","2026-12-31","2027-01-14","2027-03-24"],["Defence: Joint exercises","GK","2026-12-25","2027-01-01","2027-01-15","2027-03-24"],["Time & Work theory","Maths","2026-12-28","2027-01-04","2027-01-18","2027-03-17"],["Physics: Sound, Electricity, Magnetism","GK","2026-12-28","2027-01-04","2027-01-18","2027-03-24"],["Time & Work practice - 50 Q","Maths","2026-12-29","2027-01-05","2027-01-19","2027-03-17"],["Modern History: Quit India, Partition","GK","2026-12-29","2027-01-05","2027-01-19","2027-03-24"],["Pipes & Cisterns","Maths","2026-12-30","2027-01-06","2027-01-20","2027-03-17"],["Geography: Soil, Agriculture, Crops","GK","2026-12-30","2027-01-06","2027-01-20","2027-03-24"],["Efficiency, wages + timed set","Maths","2026-12-31","2027-01-07","2027-01-21","2027-03-17"],["Polity: Parliament - LS, RS, lawmaking","GK","2026-12-31","2027-01-07","2027-01-21","2027-03-24"],["Defence: Operations + gallantry awards","GK","2027-01-01","2027-01-08","2027-01-22","2027-03-24"],["TSD theory","Maths","2027-01-04","2027-01-11","2027-01-25","2027-03-17"],["Chemistry: Matter, Atoms, Molecules","GK","2027-01-04","2027-01-11","2027-01-25","2027-03-24"],["Trains problems","Maths","2027-01-05","2027-01-12","2027-01-26","2027-03-17"],["Ancient History: Indus Valley, Vedic age","GK","2027-01-05","2027-01-12","2027-01-26","2027-03-24"],["Boats & Streams","Maths","2027-01-06","2027-01-13","2027-01-27","2027-03-17"],["Geography: Minerals & Energy resources","GK","2027-01-06","2027-01-13","2027-01-27","2027-03-24"],["Relative speed, races - timed","Maths","2027-01-07","2027-01-14","2027-01-28","2027-03-17"],["Polity: Judiciary - SC, HC","GK","2027-01-07","2027-01-14","2027-01-28","2027-03-24"],["Defence: DRDO, HAL, ISRO projects","GK","2027-01-08","2027-01-15","2027-01-29","2027-03-24"],["Polynomials & factorisation","Maths","2027-01-11","2027-01-18","2027-02-01","2027-03-17"],["Chemistry: Periodic table, Acids, Bases","GK","2027-01-11","2027-01-18","2027-02-01","2027-03-24"],["Linear equations","Maths","2027-01-12","2027-01-19","2027-02-02","2027-03-17"],["Medieval History: Delhi Sultanate, Mughals","GK","2027-01-12","2027-01-19","2027-02-02","2027-03-24"],["Quadratic equations","Maths","2027-01-13","2027-01-20","2027-02-03","2027-03-17"],["Geography: Indian industries & transport","GK","2027-01-13","2027-01-20","2027-02-03","2027-03-24"],["Algebraic identities - timed","Maths","2027-01-14","2027-01-21","2027-02-04","2027-03-17"],["Economy: GDP, inflation, budget","GK","2027-01-14","2027-01-21","2027-02-04","2027-03-24"],["Defence: last 6 months ki news","GK","2027-01-15","2027-01-22","2027-02-05","2027-03-24"],["Trig ratios + identities","Maths","2027-01-18","2027-01-25","2027-02-08","2027-03-17"],["Biology: Cell, Tissues","GK","2027-01-18","2027-01-25","2027-02-08","2027-03-24"],["Trig identities practice - 40 Q","Maths","2027-01-19","2027-01-26","2027-02-09","2027-03-17"],["Complementary angles, values table","Maths","2027-01-20","2027-01-27","2027-02-10","2027-03-17"],["World Geography: continents, oceans","GK","2027-01-20","2027-01-27","2027-02-10","2027-03-24"],["Trigonometry practice - 50 Q","Maths","2027-01-21","2027-01-28","2027-02-11","2027-03-17"],["Economy: Banking, RBI, GST","GK","2027-01-21","2027-01-28","2027-02-11","2027-03-24"],["Defence & current affairs roundup","GK","2027-01-22","2027-01-29","2027-02-12","2027-03-24"],["Heights & Distances theory","Maths","2027-01-25","2027-02-01","2027-02-15","2027-03-17"],["Biology: Life processes, nutrition","GK","2027-01-25","2027-02-01","2027-02-15","2027-03-24"],["H&D practice - 40 Q","Maths","2027-01-26","2027-02-02","2027-02-16","2027-03-17"],["Rest - exam se pehle load mat lo","GK","2027-01-29","2027-02-05","2027-02-19","2027-03-24"],["Lines, angles, parallel lines","Maths","2027-02-01","2027-02-08","2027-02-22","2027-03-17"],["Biology: Human body systems","GK","2027-02-01","2027-02-08","2027-02-22","2027-03-24"],["Triangles: properties & congruence","Maths","2027-02-02","2027-02-09","2027-02-23","2027-03-17"],["Ancient History: Mauryas, Guptas","GK","2027-02-02","2027-02-09","2027-02-23","2027-03-24"],["Triangles: similarity, centres","Maths","2027-02-03","2027-02-10","2027-02-24","2027-03-17"],["Geography: Physical India","GK","2027-02-03","2027-02-10","2027-02-24","2027-03-24"],["Geometry practice - 50 Q","Maths","2027-02-04","2027-02-11","2027-02-25","2027-03-17"],["Polity: Centre-State, Emergency","GK","2027-02-04","2027-02-11","2027-02-25","2027-03-24"],["Defence & current affairs","GK","2027-02-05","2027-02-12","2027-02-26","2027-03-24"],["Circles: chords, tangents, arcs","Maths","2027-02-08","2027-02-15","2027-03-01","2027-03-17"],["Biology: Diseases, genetics, ecology","GK","2027-02-08","2027-02-15","2027-03-01","2027-03-24"],["Circles practice - 40 Q","Maths","2027-02-09","2027-02-16","2027-03-02","2027-03-17"],["Medieval History: Bhakti, Sufi, Marathas","GK","2027-02-09","2027-02-16","2027-03-02","2027-03-24"],["Quadrilaterals & polygons","Maths","2027-02-10","2027-02-17","2027-03-03","2027-03-17"],["Geography: world + Indian rivers","GK","2027-02-10","2027-02-17","2027-03-03","2027-03-24"],["Geometry mixed - 50 Q","Maths","2027-02-11","2027-02-18","2027-03-04","2027-03-17"],["Economy: Five Year Plans, schemes","GK","2027-02-11","2027-02-18","2027-03-04","2027-03-24"],["Defence & current affairs","GK","2027-02-12","2027-02-19","2027-03-05","2027-03-24"],["Area: triangle, rectangle, square","Maths","2027-02-15","2027-02-22","2027-03-08","2027-03-17"],["Circle, sector, segment","Maths","2027-02-16","2027-02-23","2027-03-09","2027-03-17"],["Trapezium, parallelogram, rhombus","Maths","2027-02-17","2027-02-24","2027-03-10","2027-03-17"],["World Geography: climate zones","GK","2027-02-17","2027-02-24","2027-03-10","2027-03-24"],["Mensuration 2D - 50 Q","Maths","2027-02-18","2027-02-25","2027-03-11","2027-03-17"],["Polity: constitutional bodies, ECI","GK","2027-02-18","2027-02-25","2027-03-11","2027-03-24"],["Defence & current affairs","GK","2027-02-19","2027-02-26","2027-03-12","2027-03-24"],["Cube & cuboid","Maths","2027-02-22","2027-03-01","2027-03-15","2027-03-17"],["Cylinder & cone","Maths","2027-02-23","2027-03-02","2027-03-16","2027-03-17"],["Sphere, hemisphere, frustum","Maths","2027-02-24","2027-03-03","2027-03-17","2027-03-17"],["Geography: world climate, vegetation","GK","2027-02-24","2027-03-03","2027-03-17","2027-03-24"],["Mensuration 3D - 50 Q","Maths","2027-02-25","2027-03-04","2027-03-18","2027-03-17"],["Defence & current affairs","GK","2027-02-26","2027-03-05","2027-03-19","2027-03-24"],["Statistics: mean, median, mode","Maths","2027-03-02","2027-03-09","2027-03-23","2027-03-17"],["Art & Culture, Books, Awards","GK","2027-03-02","2027-03-09","2027-03-23","2027-03-24"],["Data interpretation: bar, pie, line","Maths","2027-03-03","2027-03-10","2027-03-24","2027-03-17"],["Mixed Maths - 50 Q","Maths","2027-03-04","2027-03-11","2027-03-25","2027-03-17"],["Defence & current affairs","GK","2027-03-05","2027-03-12","2027-03-26","2027-03-24"],["Full Maths paper (100Q, 2h) timed","Maths","2027-03-08","2027-03-15","2027-03-29","2027-03-17"],["Defence: aircraft - fighter, transport, heli, UAV","GK","2027-03-08","2027-03-15","2027-03-29","2027-03-24"],["Analysis + weak topic fix","Maths","2027-03-09","2027-03-16","2027-03-30","2027-03-17"],["Defence: missiles, radars, air defence","GK","2027-03-09","2027-03-16","2027-03-30","2027-03-24"],["Full Maths paper (100Q, 2h) timed","Maths","2027-03-10","2027-03-17","2027-03-31","2027-03-17"],["Defence: exercises, operations, commands","GK","2027-03-10","2027-03-17","2027-03-31","2027-03-24"],["Analysis + weak topic fix","Maths","2027-03-11","2027-03-18","2027-04-01","2027-03-17"],["Defence: DRDO/HAL + acquisitions","GK","2027-03-11","2027-03-18","2027-04-01","2027-03-24"],["Formula sheet finalise - ek page","Maths","2027-03-12","2027-03-19","2027-04-02","2027-03-17"],["Defence & CA - consolidated notes","GK","2027-03-12","2027-03-19","2027-04-02","2027-03-24"]],"TESTS":[[1,"2026-12-06","Diagnostic (PYQ)","All 3",95],[2,"2026-12-12","Sectional test","English",37],[3,"2026-12-19","Sectional test","Maths",37],[4,"2026-12-26","Sectional test","GK",37],[5,"2026-12-27","FULL MOCK","All 3",110],[6,"2027-01-02","Sectional test","English",45],[7,"2027-01-03","FULL MOCK","All 3",135],[8,"2027-01-09","Sectional test","Maths",45],[9,"2027-01-10","FULL MOCK","All 3",135],[10,"2027-01-16","Sectional test","GK",45],[11,"2027-01-17","FULL MOCK","All 3",135],[12,"2027-01-23","Sectional test","English",45],[13,"2027-01-24","FULL MOCK","All 3",135],[14,"2027-01-30","Sectional test","Maths",45],[15,"2027-01-31","FULL MOCK","All 3",135],[16,"2027-02-06","Sectional test","GK",53],[17,"2027-02-07","FULL MOCK","All 3",160],[18,"2027-02-13","Sectional test","English",53],[19,"2027-02-14","FULL MOCK","All 3",160],[20,"2027-02-20","Sectional test","Maths",53],[21,"2027-02-21","FULL MOCK","All 3",160],[22,"2027-02-27","Sectional test","GK",53],[23,"2027-02-28","FULL MOCK","All 3",160],[24,"2027-03-06","Sectional test","English",58],[25,"2027-03-07","FULL MOCK","All 3",175],[26,"2027-03-13","Sectional test","Maths",58],[27,"2027-03-14","FULL MOCK","All 3",175],[28,"2027-03-18","FULL MOCK (extra)","All 3",192],[29,"2027-03-20","Sectional test","GK",64],[30,"2027-03-21","FULL MOCK","All 3",192],[31,"2027-03-25","FULL MOCK (extra)","All 3",192],[32,"2027-03-27","Sectional test","English",64],[33,"2027-03-28","FULL MOCK","All 3",192],[34,"2027-04-01","FULL MOCK (extra)","All 3",192],[35,"2027-04-03","Sectional test","Maths",64],[36,"2027-04-04","FULL MOCK","All 3",192],[37,"2027-04-08","FULL MOCK (extra)","All 3",192],[38,"2027-04-10","Sectional test","GK",64]],"SYL":[["Maths","Number System, HCF/LCM, Decimals","10-14","High"],["Maths","Percentage, Profit & Loss, Discount","8-12","High"],["Maths","Simple & Compound Interest","4-6","High"],["Maths","Ratio, Proportion, Partnership, Mixture","6-8","High"],["Maths","Average, Age problems","4-6","High"],["Maths","Time & Work, Pipes & Cisterns","5-8","High"],["Maths","Time, Speed, Distance, Trains, Boats","6-9","High"],["Maths","Mensuration 2D","8-12","High"],["Maths","Mensuration 3D","6-10","High"],["Maths","Trigonometry (ratios, identities, H&D)","10-14","HIGHEST"],["Maths","Geometry (lines, triangles, circles)","8-12","HIGHEST"],["Maths","Algebra","8-12","High"],["Maths","Statistics & Data Interpretation","4-6","Medium"],["English","Spotting Errors","15-20","High"],["English","Sentence Improvement","15-20","High"],["English","Synonyms & Antonyms","15-20","High"],["English","Idioms & Phrases","10-12","High"],["English","Fill in the Blanks","10-15","High"],["English","Ordering of Words (jumbled)","8-10","Medium"],["English","Ordering of Sentences (para jumble)","8-10","Medium"],["English","Reading Comprehension","10-15","Medium"],["English","Cloze Test","8-10","Medium"],["GK","Physics","12-16","High"],["GK","Chemistry","10-14","High"],["GK","Biology","12-16","High"],["GK","History - Ancient","4-6","Medium"],["GK","History - Medieval","4-6","Medium"],["GK","History - Modern","8-12","HIGHEST"],["GK","Geography - Indian","7-10","High"],["GK","Geography - World & Physical","5-7","Medium"],["GK","Polity & Constitution","10-14","High"],["GK","Economy","6-10","Medium"],["GK","Defence (aircraft, missiles, exercises, ranks)","8-10","HIGHEST"],["GK","Current Affairs","8-12","HIGHEST"]],"SSB":[["2027-04-12",1,"S1 Understand","Rest - CDS answer key se score estimate karo","Rest","Rest","Running 3 km","CDS answer key se score estimate karo, Test Log mein daalo"],["2027-04-13",1,"S1 Understand","SSB ka poora process padho: Stage I, Stage II, Conference","OLQ ki 15 qualities ki list padho","PIQ form download karo (AFSB ka actual format)","Push-ups/sit-ups/pull-ups - 5 sets",""],["2027-04-14",1,"S1 Understand","OIR: ek sample set (verbal 50 + non-verbal 50)","GD kya hota hai - format samjho","Apni life ka timeline banao: school, college, achievements","Running 2 km + 8 sprints",""],["2027-04-15",1,"S1 Understand","PP&DT kya hai - samjho, 1 picture practice","PP&DT ka group discussion part samjho","Hobbies, games, responsibilities - honest list","Obstacle sim: jump, balance, crawl",""],["2027-04-16",1,"S1 Understand","TAT kya hai - 4 pictures, untimed","Lecturette: 20 topic ki list banao","'Air Force kyun' - draft 1, ek page","Running 5 km endurance",""],["2027-04-17",1,"S1 Understand","WAT - 60 words untimed, apne patterns note karo","GD: 1 topic par 3 min bolo (record karo)","Parents se apne baare mein honest feedback lo","Rope climb + swimming",""],["2027-04-18",1,"S1 Understand","SRT - 20 situations untimed","Hafte ka review","Teachers/friends se feedback lo","Rest ya 30 min walk",""],["2027-04-19",2,"S1 Understand","TAT - 6 pictures, 4 min each","GD: current affairs topic, 3 min","PIQ bharo - final version","Running 3 km","PIQ form download karke bharo - ye interview ka base hai"],["2027-04-20",2,"S1 Understand","WAT - 60 words, 15 sec each (pehli baar timed)","Lecturette: 1 topic, 3 min prep + 3 min bolo","PIQ ke har entry par 3 cross-questions likho","Push-ups/sit-ups/pull-ups - 5 sets",""],["2027-04-21",2,"S1 Understand","SRT - 30 situations, 15 min","GPE (Group Planning) ka format seekho","Strengths - 5, with real examples","Running 2 km + 8 sprints",""],["2027-04-22",2,"S1 Understand","TAT - 6 pictures timed","GPE: 1 exercise solve karo","Weaknesses - 3, aur aap kya kar rahe ho","Obstacle sim: jump, balance, crawl",""],["2027-04-23",2,"S1 Understand","WAT - 60 words timed","PGT rules padho: colour rule, load, plank","Current affairs: 10 defence questions","Running 5 km endurance",""],["2027-04-24",2,"S1 Understand","SRT - 60 situations, 30 min (full set)","Lecturette: 1 topic","Family background ke sawal","Rope climb + swimming",""],["2027-04-25",2,"S1 Understand","SD (Self Description) - 5 paragraph draft 1","Command Task kya hai - samjho","Hafte ka review + SD revise","Rest ya 30 min walk",""],["2027-04-26",3,"S2 Build speed","TAT - 12 pictures full set, timed","GD: 2 topics","Interview Q 1-15 (personal)","Running 3 km",""],["2027-04-27",3,"S2 Build speed","WAT - 60 words timed","Lecturette: 2 topics","Interview Q 16-30 (education)","Push-ups/sit-ups/pull-ups - 5 sets",""],["2027-04-28",3,"S2 Build speed","SRT - 60 situations, 30 min","GPE: 1 exercise, timed 50 min","Interview Q 31-45 (family & friends)","Running 2 km + 8 sprints",""],["2027-04-29",3,"S2 Build speed","TAT - 12 pictures full set","PGT: obstacle rules revision","Interview Q 46-60 (hobbies & games)","Obstacle sim: jump, balance, crawl",""],["2027-04-30",3,"S2 Build speed","WAT - 60 words timed","Lecturette: 2 topics","Current affairs: 10 Q","Running 5 km endurance",""],["2027-05-01",3,"S2 Build speed","SRT - 60 situations","GD: 2 topics","CPSS: flight sim session 1","Rope climb + swimming",""],["2027-05-02",3,"S2 Build speed","SD final version + self-review","Hafte ka review","Mock interview - khud record karo","Rest ya 30 min walk",""],["2027-05-03",4,"S2 Build speed","TAT - 12 pictures","GD: 2 topics","Interview Q 61-75 (current affairs)","Running 3 km",""],["2027-05-04",4,"S2 Build speed","WAT - 60 words","Lecturette: 2 topics","Interview Q 76-90 (defence & Air Force)","Push-ups/sit-ups/pull-ups - 5 sets",""],["2027-05-05",4,"S2 Build speed","SRT - 60 situations","GPE: 1 exercise timed","Interview Q 91-100 (situational)","Running 2 km + 8 sprints",""],["2027-05-06",4,"S2 Build speed","TAT - 12 + self-analysis: hero consistent hai?","Snake race aur FGT samjho","'Air Force kyun' - final version","Obstacle sim: jump, balance, crawl",""],["2027-05-07",4,"S2 Build speed","WAT - 60 words","Lecturette: 2 topics","Defence current affairs update","Running 5 km endurance",""],["2027-05-08",4,"S2 Build speed","SRT - 60 situations","GD: 2 topics","CPSS: flight sim session 2","Rope climb + swimming",""],["2027-05-09",4,"S2 Build speed","Psych full set ek saath (TAT+WAT+SRT+SD)","Hafte ka review","Mock interview 2","Rest ya 30 min walk",""],["2027-05-10",5,"S2 Build speed","TAT - 12 pictures","GD: 2 topics","PIQ cross-question practice","Running 3 km",""],["2027-05-11",5,"S2 Build speed","WAT - 60 words","Lecturette: 2 topics","Weak answers ko fix karo","Push-ups/sit-ups/pull-ups - 5 sets",""],["2027-05-12",5,"S2 Build speed","SRT - 60 situations","GPE: 1 exercise","Current affairs: weekly","Running 2 km + 8 sprints",""],["2027-05-13",5,"S2 Build speed","TAT - 12 pictures","Command Task: 3 scenarios socho","Defence news: weekly","Obstacle sim: jump, balance, crawl",""],["2027-05-14",5,"S2 Build speed","WAT - 60 words","Lecturette: 2 topics","Mock interview 3","Running 5 km endurance",""],["2027-05-15",5,"S2 Build speed","SRT - 60 situations","GD: 2 topics","CPSS: flight sim session 3","Rope climb + swimming",""],["2027-05-16",5,"S2 Build speed","Psych full set, actual timing mein","Hafte ka review","Self-review: kya improve hua","Rest ya 30 min walk",""],["2027-05-17",6,"S2 Build speed","TAT - 12 pictures","GD: 2 topics","Interview: full 100 Q revision","Running 3 km","AFCAT 02/2027 ka notification ~ab aata hai, nazar rakho"],["2027-05-18",6,"S2 Build speed","WAT - 60 words","Lecturette: 2 topics","Weak areas fix","Push-ups/sit-ups/pull-ups - 5 sets",""],["2027-05-19",6,"S2 Build speed","SRT - 60 situations","GPE: 1 exercise","Current affairs weekly","Running 2 km + 8 sprints",""],["2027-05-20",6,"S2 Build speed","TAT - 12 pictures","PGT + HGT rules final revision","Defence news weekly","Obstacle sim: jump, balance, crawl",""],["2027-05-21",6,"S2 Build speed","WAT - 60 words","Lecturette: 2 topics","Mock interview 4","Running 5 km endurance",""],["2027-05-22",6,"S2 Build speed","SRT - 60 situations","GD: 2 topics","CPSS: flight sim session 4","Rope climb + swimming",""],["2027-05-23",6,"S2 Build speed","Psych full set","Hafte ka review","Self-review","Rest ya 30 min walk",""],["2027-05-24",7,"S3 Mock & interview","MOCK SSB: Stage I simulation (OIR + PP&DT)","Mock: PP&DT group part","Mock interview 5 (full 45 min)","Running 4 km",""],["2027-05-25",7,"S3 Mock & interview","Mock analysis + fix","GD: 2 topics","Feedback implement","Strength circuit - 6 sets",""],["2027-05-26",7,"S3 Mock & interview","TAT - 12 pictures","Lecturette: 2 topics","Current affairs","Sprints + agility",""],["2027-05-27",7,"S3 Mock & interview","WAT - 60 words","GPE timed","Defence news","Obstacle sim: full 10-obstacle circuit, timed",""],["2027-05-28",7,"S3 Mock & interview","SRT - 60 situations","Command Task practice","Mock interview 6","Running 5 km",""],["2027-05-29",7,"S3 Mock & interview","Psych full set","Obstacle circuit practice","CPSS: flight sim","Snake race sim + rope",""],["2027-05-30",7,"S3 Mock & interview","SD rewrite","Hafte ka review","Self-review","Rest",""],["2027-05-31",8,"S3 Mock & interview","Psych full set, exam timing","GD: 2 topics","Mock interview 7","Running 4 km",""],["2027-06-01",8,"S3 Mock & interview","Analysis: kya pattern dikh raha hai","Lecturette: 2 topics","Feedback implement","Strength circuit - 6 sets",""],["2027-06-02",8,"S3 Mock & interview","TAT - 12","GPE timed","Current affairs","Sprints + agility",""],["2027-06-03",8,"S3 Mock & interview","WAT - 60","PGT rules + Command Task","Defence news","Obstacle sim: full 10-obstacle circuit, timed",""],["2027-06-04",8,"S3 Mock & interview","SRT - 60","Lecturette: 2 topics","Mock interview 8","Running 5 km",""],["2027-06-05",8,"S3 Mock & interview","Psych full set","Full obstacle circuit, timed","CPSS: flight sim","Snake race sim + rope",""],["2027-06-06",8,"S3 Mock & interview","Rest - psych se break","Hafte ka review","Self-review","Rest",""],["2027-06-07",9,"S3 Mock & interview","TAT - 12","GD: 2 topics","Mock interview 9","Running 4 km",""],["2027-06-08",9,"S3 Mock & interview","WAT - 60","Lecturette: 2 topics","Current affairs","Strength circuit - 6 sets",""],["2027-06-09",9,"S3 Mock & interview","SRT - 60","GPE timed","Defence news: 6 month roundup","Sprints + agility",""],["2027-06-10",9,"S3 Mock & interview","Psych full set","Command Task scenarios","PIQ final check","Obstacle sim: full 10-obstacle circuit, timed",""],["2027-06-11",9,"S3 Mock & interview","TAT - 12","Lecturette: 2 topics","Mock interview 10","Running 5 km",""],["2027-06-12",9,"S3 Mock & interview","WAT + SRT","Obstacle circuit timed","CPSS: flight sim","Snake race sim + rope",""],["2027-06-13",9,"S3 Mock & interview","Rest","Hafte ka review","Self-review","Rest",""],["2027-06-14",10,"S4 Polish & hold","Psych maintenance: TAT 6","GD: 1 topic","Interview: weak Q only","Running 4 km","CDS 1 written result ~is time aata hai (pattern se, official nahi)"],["2027-06-15",10,"S4 Polish & hold","WAT - 60","Lecturette: 1 topic","Current affairs","Strength circuit - 6 sets",""],["2027-06-16",10,"S4 Polish & hold","SRT - 60","GPE: 1 exercise","Defence news","Sprints + agility",""],["2027-06-17",10,"S4 Polish & hold","Psych full set","Obstacle practice","Mock interview 11","Obstacle sim: full 10-obstacle circuit, timed",""],["2027-06-18",10,"S4 Polish & hold","TAT - 6","Lecturette: 1 topic","Mock interview 12","Running 5 km",""],["2027-06-19",10,"S4 Polish & hold","WAT + SRT","Obstacle circuit","CPSS: flight sim","Snake race sim + rope",""],["2027-06-20",10,"S4 Polish & hold","Rest","Hafte ka review","Self-review","Rest",""],["2027-06-21",11,"S4 Polish & hold","TAT 6 + WAT 30 (maintenance)","GD: 1 topic","Interview polish","Running 4 km",""],["2027-06-22",11,"S4 Polish & hold","WAT - 60","Lecturette: 1 topic","Current affairs","Strength circuit - 6 sets",""],["2027-06-23",11,"S4 Polish & hold","SRT - 60","GPE: 1 exercise","Defence news","Sprints + agility",""],["2027-06-24",11,"S4 Polish & hold","Psych full set","Obstacle practice","Mock interview 13","Obstacle sim: full 10-obstacle circuit, timed",""],["2027-06-25",11,"S4 Polish & hold","TAT - 6","Lecturette: 1 topic","Documents list banao (AFSB ke liye)","Running 5 km",""],["2027-06-26",11,"S4 Polish & hold","WAT + SRT","Obstacle circuit","CPSS: flight sim","Snake race sim + rope",""],["2027-06-27",11,"S4 Polish & hold","Rest","Hafte ka review","Self-review","Rest",""],["2027-06-28",12,"S4 Polish & hold","Maintenance: WAT 60 + SRT 30","GD: 1 topic","Interview: PIQ read","Running 4 km","Clear hua? AFSB date+centre khud website se choose karni hoti hai"],["2027-06-29",12,"S4 Polish & hold","TAT 6 + SD read","Lecturette: 1 topic","Current affairs","Strength circuit - 6 sets",""],["2027-06-30",12,"S4 Polish & hold","Psych full set","Obstacle practice","Defence news","Sprints + agility",""]],"AFSB":[["Day 1","Stage I","Reporting & documentation","Centre par report, chest number milta hai, documents check hote hain","Subah","Kuch nahi - formality","Saare original documents + 20 photos saath"],["Day 1","Stage I","OIR (Officer Intelligence Rating)","Do booklets - verbal aur non-verbal reasoning, MCQ","~30 min dono","Basic reasoning speed","Roz 20 reasoning Q. Analogy, series, coding, figure series"],["Day 1","Stage I","PP&DT (Picture Perception & Discussion)","Dhundhli picture 30 sec dikhti hai, phir story likhni hai. Phir group mein sabki story sunana aur ek common story banana","30 sec + ~4 min + group discussion","Perception, clarity, group mein apni baat rakhna","Hafte mein 3 PP&DT practice. Hamesha positive, action-oriented story"],["Day 1","Stage I","SCREENING RESULT","Usi din shaam ko list. Jo nahi hue - usi din wapas","Shaam","Yahan 70-80% kat jaate hain","Ye sabse bada filter hai - PP&DT par sabse zyada mehnat"],["Day 1","Stage II","Psychology: TAT (Thematic Apperception)","11 pictures + 1 blank. Har picture 30 sec, phir 4 min story likhne ko","~50 min","Aapka natural soch ka pattern","Roz 4-6 TAT. Hero = aap jaisa, umar jaisi, action lene wala"],["Day 1","Stage II","Psychology: WAT (Word Association)","60 words, har word 15 second mein sentence banani hai","15 min","Pehla instinct - filter karne ka time nahi milta","Roz 60 WAT. Speed matter karti hai, literary quality nahi"],["Day 1","Stage II","Psychology: SRT (Situation Reaction)","60 situations ka booklet, 30 min mein jitne ho sakein","30 min","Practical decision lena, panic na karna","Roz 30-60 SRT. Short, specific action likho - philosophy nahi"],["Day 1","Stage II","Psychology: SD (Self Description)","5 paragraph - parents, teachers, friends, khud ke baare mein, aur kaisa banna hai","~15 min","Self-awareness aur honesty","Pehle se draft tayyar rakho, par ratt kar mat likhna"],["Day 2-4","Stage II","GTO: Group Discussion","2 rounds, ~20 min. Topic diya jaata hai, koi leader nahi hota","~40 min","Baat rakhna, doosron ko sunna, group ko aage le jaana","Roz 1 current affairs topic par 3 min bolne ki practice"],["Day 2-4","Stage II","GTO: GPE / Military Planning Exercise","Ek model par situation, sabko individual plan likhna hai, phir group plan","~50 min","Prioritisation, resource use, logical plan","Format seekho: problems list, priority, resources, plan, timing"],["Day 2-4","Stage II","GTO: PGT (Progressive Group Task)","4 obstacles, group ko helping material (plank, rope, load) ke saath paar karne hain","~40 min","Cooperation, physical courage, rules follow karna","Rules yaad karo: colour rules, load, plank ki length"],["Day 2-4","Stage II","GTO: HGT (Half Group Task)","Group aadha karke ek obstacle - chhote group mein aapka contribution dikhta hai","~15 min","Chhote group mein initiative","Chhupne ki jagah nahi hoti - bolna aur karna dono"],["Day 2-4","Stage II","GTO: Lecturette","4 topics ka card, ek choose karo, 3 min taiyari, 3 min bolna - akele","3 min + 3 min","Confidence, structure, general awareness","Roz 1 lecturette. 20 ready topics rakho: defence, economy, social"],["Day 2-4","Stage II","GTO: Individual Obstacles","10 obstacles, har ek ka alag number (1-10), 3 minute mein jitne ho sakein","3 min","Physical fitness, courage, risk lena","Running, jumping, balance, rope. Isi ke liye roz physical training"],["Day 2-4","Stage II","GTO: Command Task","Aap commander ho, 2-3 subordinates choose karke ek obstacle paar karna hai. GTO saath mein sawal poochta hai","~15 min","Leadership, pressure mein clarity","Obstacle rules + apne decisions ko justify karna"],["Day 2-4","Stage II","GTO: Snake Race / Group Obstacle Race","Groups ke beech race, rolled snake (tent) ke saath 6 obstacles","~20 min","Stamina, team spirit, josh","Endurance training - ye sabse thakane wala task hai"],["Day 2-4","Stage II","GTO: FGT (Final Group Task)","PGT jaisa ek aakhri group obstacle","~15 min","Consistency - thakne ke baad bhi","Energy last tak bachao"],["Day 2-4","Stage II","Personal Interview","Interviewing Officer ke saath akele. PIQ form ke upar based. Life, padhai, family, hobbies, current affairs, 'Air Force kyun'","40-60 min","Honesty, self-knowledge, clarity","PIQ ka har jawab tayyar + cross-question. Jhoot bilkul nahi"],["Day 5","Stage II","Conference","Teeno assessor (Psych, GTO, IO) board ke saamne. Aapko 1-2 min bulaya jaata hai","1-2 min","Final decision","Normal rehna. Yahan kuch naya nahi hota"],["Day 5","Stage II","RESULT","Recommended / Not Recommended usi din announce","Shaam","~5% recommend hote hain","Not recommended = dobara apply kar sakte ho"],["Baad mein","Flying only","CPSS (Computerised Pilot Selection System)","Machine test - hand aur foot controls se target track karna, noisy display mein attention, badhti speed par accuracy","Recommended candidates ko","ZINDAGI MEIN EK BAAR. Fail = flying hamesha ke liye band","Ratt kar nahi hota. Flight sim se controls ka feel aa jata hai"],["Baad mein","Medical","Special Medical Board","Blood, urine, ECG, X-ray (chest + spine), USG abdomen, vision, dental","3-5 din","Permanent fitness standards","Sheet 1 ki medical checklist pehle hi clear kar lo"]],"FACTS":[["CDS 1 2027 notification date","2 Dec 2026","OFFICIAL","UPSC Annual Calendar 2027"],["CDS 1 2027 form last date","22 Dec 2026","OFFICIAL","UPSC Annual Calendar 2027"],["CDS 1 2027 exam date","11 Apr 2027 (Sunday)","OFFICIAL","UPSC Annual Calendar 2027"],["CDS 2 2027 notification","12 May 2027","OFFICIAL","UPSC Annual Calendar 2027"],["AFCAT 01/2027 form window","12 Nov - 11 Dec 2026","OFFICIAL","AFCAT 01/2027 notification, careerairforce.gov.in"],["AFCAT 01/2027 exam","31 Jan 2027, 10 AM-12 noon","OFFICIAL","AFCAT 01/2027 notification para 8.1.1"],["CDS paper pattern","Eng 120Q/100m, GK 120Q/100m, Maths 100Q/100m","OFFICIAL","UPSC CDS notification, consistent across cycles"],["CDS negative marking","Eng & GK -0.277/Q, Maths -0.333/Q","OFFICIAL","1/3 of marks per question"],["Minimum per paper","20% (20 marks) each paper","OFFICIAL","UPSC CDS notification"],["SSB marks (IMA/INA/AFA)","300","OFFICIAL","UPSC CDS notification"],["AFA cut-off 2025 (CDS 1)","Written 128, Final 253/600","REPORTED","UPSC cut-off PDF as reported by prep sites - verify on upsc.gov.in"],["AFA cut-off 2020 (CDS 1)","Written 143, Final 274","REPORTED","UPSC cut-off PDF as reported"],["AFA cut-off 2019 (CDS 1)","Written 129, Final 264","REPORTED","UPSC cut-off PDF as reported"],["AFA cut-off 2018 (CDS 1)","Written 138, Final 279","REPORTED","UPSC cut-off PDF as reported"],["AFA cut-off 2017 (CDS 1)","Written 118, Final 241","REPORTED","UPSC cut-off PDF as reported"],["AFA cut-off range","118-158 written","REPORTED","Last ~8 cycles. Yahi reason hai ki target 165+ rakha"],["Our written target","165+ / 300","MY ESTIMATE","Highest reported cut-off + buffer. Guarantee nahi"],["AFA vacancies (recent cycles)","~32","REPORTED","CDS 2026 notices. CDS 1 2027 ka number 2 Dec notice se"],["CDS 1 2027 age window (AFA)","Born 2 Jan 2004 - 1 Jan 2008 (expected)","ESTIMATE","Pichhle cycles ke pattern se. 2 Dec notice se CONFIRM karo"],["AFA age limit","20-24 yrs (CPL ho to 26)","OFFICIAL","UPSC CDS notification"],["Women eligibility","Sirf OTA. IMA/INA/AFA men only","OFFICIAL","UPSC CDS notification"],["CPSS attempts","Once in a lifetime","OFFICIAL","AFCAT 01/2027 notification para 9.7.3 + Note 5"],["AFSB centres","Dehradun, Mysuru, Gandhinagar, Varanasi, Guwahati","OFFICIAL","AFCAT 01/2027 notification para 9.1"],["IAF physical standard (pre-AFA)","4 km run, 20 push-ups, 20 sit-ups, 8 chin-ups, rope 3-4m, swim 25m","OFFICIAL","AFCAT 01/2027 notification para 11.2"],["Flying min height","162 cm","OFFICIAL","AFCAT 01/2027 Appendix A para 8.2.1"],["Flying min weight at AFA","48 kg nude body weight","OFFICIAL","AFCAT 01/2027 notification para 6"],["CDS written result timing","~2 months after exam (approx Jun 2027)","MY ESTIMATE","Pichhle cycles ka pattern. UPSC koi date announce nahi karta"],["SSB call timing","~Aug-Dec 2027","MY ESTIMATE","Pattern se. Actual call letter aane par hi pata chalega"],["SSB recommendation rate","~5%","WIDELY REPORTED","Official figure publish nahi hota. Indicative hai"],["Topic-wise question weightage","Sheet 'Syllabus Checklist' ke numbers","MY ESTIMATE","PYQ analysis se. UPSC official breakdown publish nahi karta"],["Score checkpoints (110/135/160/175/192)","Progressive targets","MY ESTIMATE","Planning ke liye banaye hain, official kuch nahi"]],"FNOTE":["Green = official notification se. Yellow = reported/published, verify kar lo. Red = mera estimate, guarantee nahi.","2 Dec 2026 ko CDS notification aane ke baad yellow aur red rows ko official numbers se replace kar dena."],"HOWS":[["Revision kaise kaam karta hai",["Har din 30 min ka revision slot hai. Usme do cheezein aati hain:","R1 = 7 din pehle padha hua Maths topic (short-term lock)","R2 = 21 din pehle padha hua GK topic (long-term lock)","Ye spaced repetition hai. Ek topic 3 baar milta hai: padhne ke din, +7, +21.","Phase 3 (16 Mar se) mein poora din hi revision ka hai, R1/R2 band."]],["Test practice",["Sectional test - har Saturday, ek paper. Total 19.","Full mock - har Sunday Week 4 se. Total 16.","Phase 3 mein hafte ke beech mein bhi extra mocks. Total 38 tests.","Rule: 3 ghante ka mock = 2 ghante ka analysis. Analysis ke bina mock bekaar hai.","Inme se kam se kam 15 real UPSC PYQ papers hone chahiye (upsc.gov.in par free)."]],["Time budget",["Weekday: Maths 2h + GK 1.5h + English 30m + Revision 30m = 4.5h padhai","Plus: physical 45m + current affairs 30m + vocab 20m = ~6h total","College chal raha hai to Maths 1.5h aur GK 1h kar do. Revision aur current affairs kabhi mat kaato - wahi compound hote hain."]],["Score target (AFA)",["AFA ka official written cut-off pichhle saalon mein 118 se 158 ke beech raha hai.","Recent: 2025 = 128, 2020 = 143, 2019 = 129, 2018 = 138 (out of 300).","Target 165+ rakho. Final merit = written 300 + SSB 300 = 600.","Har paper mein alag se 20% (20 marks) laana compulsory. Warna written fail."]],["Marking",["English: 120 Q, 100 marks -> har Q 0.833, galat par -0.277","GK: 120 Q, 100 marks -> har Q 0.833, galat par -0.277","Maths: 100 Q, 100 marks -> har Q 1.0, galat par -0.333","Matlab Maths ka har question sabse zyada worth hai. Wahi aapka strongest paper bhi hai.","Paper bilingual hota hai (English + Hindi), OMR based, offline."]],["SSB phase (12 Apr se)",["CDS exam ke baad ruko mat. Written result ~2 mahine leta hai, aur usi gap mein SSB ki tayyari hoti hai. 11 hafte ka structured plan Sheet 5 mein hai.","Written clear ho ya na ho - ye prep agle attempt mein bhi kaam aayegi.","SSB se recommend hone ka rate ~5% hai. Asli filter yahi hai, written nahi."]],["Teen rules",["1. Din miss ho gaya? Agle din double mat karo. Schedule par wapas aao.","2. Mock se score nahi badhta, analysis se badhta hai.","3. CPSS zindagi mein ek baar milta hai. Fail = flying hamesha ke liye band."]]]}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('plan').textContent);
+const LSKEY = 'cds-afa-tracker-v1', UIKEY = 'cds-afa-ui-v1';
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const dn = k => { const a = k.split('-'); return Date.UTC(+a[0], a[1] - 1, +a[2]) / 864e5; };
+const kd = n => { const t = new Date(n * 864e5); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); };
+const ut = k => new Date((dn(k) + OFF()) * 864e5);
+const sd = k => { const t = ut(k); return t.getUTCDate() + ' ' + MON[t.getUTCMonth()]; };
+const ld = k => { const t = ut(k); return WD[t.getUTCDay()] + ', ' + t.getUTCDate() + ' ' + MON[t.getUTCMonth()] + ' ' + t.getUTCFullYear(); };
+const wdi = k => ut(k).getUTCDay();
+const todayK = () => { const t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
+const fmtN = x => String(Math.round(x * 100) / 100);
+const fmt4 = x => String(Math.round(x * 10000) / 10000);
+
+const CS = [['m','Maths','2h'],['g','GK','1.5h'],['e','English','30m'],['r','Revision','30m'],['p','Physical','45m'],['f','Roz ka fixed','']];
+const SS = [['ps','Psychology','45m'],['gt','GTO / Group','30m'],['iv','Interview + self-work','30m'],['ph','Physical','1h']];
+const DAYS = D.DAYS.map((r, i) => ({k:r[0], wk:r[1], ph:r[2], th:r[3], note:r[10], kind:'cds', n:i + 1, slots:CS.map((s, j) => [s[0], s[1], s[2], r[4 + j]]).filter(s => s[3])}));
+const SSBD = D.SSB.map((r, i) => ({k:r[0], wk:r[1], ph:r[2], th:r[2].replace(/^S\d\s*/, ''), note:r[7], kind:'ssb', n:i + 1, slots:SS.map((s, j) => [s[0], s[1], s[2], r[3 + j]]).filter(s => s[3])}));
+const BYK = {}; DAYS.concat(SSBD).forEach(d => { BYK[d.k] = d; });
+const FIRST = DAYS[0].k, EXAM = DAYS[DAYS.length - 1].k, LAST = SSBD[SSBD.length - 1].k;
+const DEFEV = {af:'2026-12-11|AFCAT 01/2027 form|11 Dec, 11:30 PM tak|f', cf:'2026-12-22|CDS 1 2027 form|22 Dec, 6 PM tak · AFA pehli choice|f', ax:'2027-01-31|AFCAT 01/2027 exam|31 Jan, 10 AM se 12 noon|', cx:'2027-04-11|CDS 1 2027 exam|11 Apr, Sunday|m'};
+const customEv = () => !!S['x_ev'];
+function EVS() { const src = S['x_ev'] || DEFEV; return Object.keys(src).map(id => { const a = String(src[id]).split('|'); return {id, k:a[0], t:a[1] || 'Date', s:a[2] || '', form:/f/.test(a[3] || ''), main:/m/.test(a[3] || '')}; }).filter(e => /^\d{4}-\d\d-\d\d$/.test(e.k)).sort((a, b) => dn(a.k) - dn(b.k)); }
+const MAINEV = () => EVS().find(e => e.main) || null;
+const sdR = k => { const t = new Date(dn(k) * 864e5); return t.getUTCDate() + ' ' + MON[t.getUTCMonth()] + ' ' + t.getUTCFullYear(); };
+function evSave(list) { const o = {z:'1'}; list.slice(0, 12).forEach(e => { o[e.id] = [e.k, e.t, e.s, (e.form ? 'f' : '') + (e.main ? 'm' : '')].map(v => String(v).replace(/\|/g, '/')).join('|').slice(0, 200); }); put('x_ev', o); }
+const FIXN = {'2026-12-02':1, '2026-12-11':1, '2026-12-22':1, '2027-01-31':1, '2027-04-11':1, '2027-05-17':1, '2027-06-14':1};
+function OFF() { const st = (S['x_cfg'] || {}).st; return typeof st === 'string' && /^\d{4}-\d\d-\d\d$/.test(st) ? dn(st) - dn(FIRST) : 0; }
+const toPlan = k => kd(dn(k) - OFF()), toReal = k => kd(dn(k) + OFF()), TP = () => toPlan(todayK());
+function noteOf(d) { if (!OFF() && !customEv()) return d.note; const rk = toReal(d.k); return [FIXN[d.k] ? '' : d.note].concat(EVS().filter(e => e.k === rk).map(e => '*** ' + e.t + (e.form ? ': last date' : '') + (e.s ? ' (' + e.s + ')' : '') + ' ***')).filter(Boolean).join(' · '); }
+function lateWarn() { const m = MAINEV(); if (!m) return ''; const n = dn(toReal(EXAM)) - dn(m.k); return n > 0 ? `<p class="note">Plan ka CDS hissa ${ld(EXAM)} ko khatam hoga, par ${esc(m.t)} ${sdR(m.k)} ko hai. ${n} din ka plan exam ke baad pad raha hai, Phase 3 ke revision din kam karne padenge.</p>` : n < 0 ? `<p class="note">Plan ${ld(EXAM)} ko khatam ho jayega, ${esc(m.t)} ${sdR(m.k)} ko hai. Beech ke ${-n} din revision aur mocks karo.</p>` : ''; }
+const TESTS = D.TESTS.map(r => ({n:r[0], k:r[1], type:r[2], paper:r[3], target:r[4]}));
+const TBYK = {}; TESTS.forEach(t => { (TBYK[t.k] = TBYK[t.k] || []).push(t); });
+const PN = {e:'English', g:'GK', m:'Maths'};
+const PAPERS = t => t.paper === 'All 3' ? ['e', 'g', 'm'] : [{English:'e', GK:'g', Maths:'m'}[t.paper]];
+const isFull = t => t.paper === 'All 3';
+const CLASH = {};
+TESTS.forEach(t => { const d = BYK[t.k], m = d && d.slots.find(s => s[0] === 'm'); const txt = m ? m[3] : ''; if (!/test|mock|diagnostic/i.test(txt)) CLASH[t.n] = txt || 'kuch nahi'; });
+const REV = D.REV.map((r, i) => ({n:i + 1, t:r[0], sub:r[1], k0:r[2], r1:r[3], r2:r[4], r3:r[5]}));
+const RL = ['r1', 'r2', 'r3'];
+const SYL = D.SYL.map((r, i) => ({n:i + 1, sub:r[0], t:r[1], q:r[2], pri:r[3]}));
+const SL = [['th','Theory','T'],['pr','Practice','P'],['r1','R1','R1'],['r2','R2','R2'],['r3','R3','R3']];
+const phI = d => d.kind === 'cds' ? +d.ph[1] : +d.ph[1] - 1;
+const weeksOf = list => { const out = [], o = OFF(); list.forEach(d => { const r = dn(d.k) + o, key = r - (new Date(r * 864e5).getUTCDay() + 6) % 7; let w = out[out.length - 1]; if (!w || w.key !== key) out.push(w = {key, wk:d.wk, days:[]}); w.days.push(d); }); return out; };
+
+let S = {};
+try { S = JSON.parse(localStorage.getItem(LSKEY) || '{}') || {}; } catch (e) { S = {}; }
+let UI = {tab:'aaj', rf:'due', rs:'all', q:''};
+try { UI = Object.assign(UI, JSON.parse(localStorage.getItem(UIKEY) || '{}')); } catch (e) {}
+const DIRTY = {}, timers = {};
+let DLS = null, IN_ART = false;
+const saveLocal = () => { try { localStorage.setItem(LSKEY, JSON.stringify(S)); } catch (e) {} };
+const saveUI = () => { try { localStorage.setItem(UIKEY, JSON.stringify({tab:UI.tab, rf:UI.rf, rs:UI.rs})); } catch (e) {} };
+const SYT = {local:['Is browser mein save hota hai', ''], wait:['Sync ho raha hai', ''], ok:['Account mein save · har device pe', 'ok'], slow:['Sync slow · abhi device pe save', 'warn'], err:['Sync ruka · abhi device pe save', 'warn']};
+let SYNCST = 'local';
+function setSync(s) { SYNCST = s; const el = $('#sync'); if (el) { el.textContent = SYT[s][0]; el.className = 'sync ' + SYT[s][1]; } const n = $('#syncnote'); if (n) n.textContent = syncNote(); }
+let SYNC = { push(k) { if (!timers[k]) delete DIRTY[k]; }, start() { setSync('local'); } };
+
+function put(k, v, delay) {
+  if (v && Object.keys(v).length) S[k] = v; else delete S[k];
+  DIRTY[k] = (DIRTY[k] || 0) + 1;
+  saveLocal();
+  clearTimeout(timers[k]); timers[k] = 0;
+  if (delay) timers[k] = setTimeout(() => { timers[k] = 0; SYNC.push(k); }, delay); else SYNC.push(k);
+}
+const g = k => S[k] || {};
+function setF(k, f, on) { const v = Object.assign({}, g(k)); if (on) v[f] = 1; else delete v[f]; put(k, v); }
+function tog(k, f) { setF(k, f, !g(k)[f]); }
+const dayProg = d => { const v = g('d_' + d.k); let c = 0; d.slots.forEach(s => { if (v[s[0]]) c++; }); return [c, d.slots.length]; };
+const dayDone = d => { const p = dayProg(d); return p[1] > 0 && p[0] === p[1]; };
+const clampK = k => BYK[k] ? k : dn(k) < dn(FIRST) ? FIRST : LAST;
+let SEL = clampK(TP());
+
+function tTot(t) { const v = g('t_' + t.n); let s = 0, any = false; PAPERS(t).forEach(p => { if (typeof v[p] === 'number') { s += v[p]; any = true; } }); return any ? Math.round(s * 100) / 100 : null; }
+const gapOf = t => { const x = tTot(t); return x === null ? null : Math.round((x - t.target) * 100) / 100; };
+const gapTxt = t => { const x = gapOf(t); return x === null ? '—' : (x > 0 ? '+' : '') + fmtN(x); };
+const gapCls = t => { const x = gapOf(t); return x === null ? '' : x >= 0 ? 'pos' : 'neg'; };
+
+function chips(T) {
+  const x = g('x_dl'), td = dn(todayK()), ev = EVS(), up = ev.filter(e => dn(e.k) >= td), past = ev.filter(e => dn(e.k) < td);
+  const mn = up.find(e => e.main); let show = up.slice(0, 4); if (mn && !show.includes(mn)) show = up.slice(0, 3).concat(mn);
+  let h = show.map(c => {
+    const left = dn(c.k) - td, done = c.form && x[c.id];
+    const big = done ? 'Bhar diya' : left > 1 ? left + ' din' : left === 1 ? '1 din' : 'Aaj!';
+    const cls = done ? 'ok' : left <= 3 ? 'hot' : c.main ? 'main' : '';
+    return `<div class="chip ${cls}"><span class="ct">${esc(c.t)}</span><b>${esc(big)}</b><span class="cs">${esc(c.s || sdR(c.k))}</span>${c.form ? `<label class="mini"><input type="checkbox" id="dl-${c.id}" data-act="dl" data-v="${c.id}" ${done ? 'checked' : ''}>Form bhar diya</label>` : ''}</div>`;
+  }).join('');
+  if (!up.length) h = '<div class="chip"><span class="ct">Koi aane wali date nahi</span><b>Dates daalo</b><span class="cs">Plan tab mein: Exam aur form ki dates</span></div>';
+  const rest = up.filter(e => !show.includes(e));
+  const more = rest.length ? 'Aage: ' + rest.map(e => esc(e.t) + ' (' + sdR(e.k) + ')').join(', ') + '. ' : '';
+  const gone = past.length ? 'Ho gaye: ' + past.map(e => esc(e.t) + (e.form ? (x[e.id] ? ' ✓' : ' (form tick nahi)') : '')).join(', ') + '.' : '';
+  return `<div class="chips">${h}</div>${more || gone ? `<p class="past">${more}${gone}</p>` : ''}`;
+}
+function evEditor() {
+  const ev = EVS(), m = MAINEV();
+  const row = e => `<div class="evr"><input type="date" id="ev-${e.id}-k" data-ev="${e.id}" data-f="k" value="${e.k}" aria-label="Date"><input type="text" id="ev-${e.id}-t" data-ev="${e.id}" data-f="t" value="${esc(e.t)}" maxlength="60" placeholder="Naam: CDS 2 2027 exam" aria-label="Naam"><input type="text" id="ev-${e.id}-s" data-ev="${e.id}" data-f="s" value="${esc(e.s)}" maxlength="80" placeholder="Note: 6 PM tak" aria-label="Note"><label class="mini"><input type="checkbox" id="ev-${e.id}-f" data-ev="${e.id}" data-f="f" ${e.form ? 'checked' : ''}>Form</label><label class="mini"><input type="radio" name="evmain" id="ev-${e.id}-m" data-ev="${e.id}" data-f="m" ${e.main ? 'checked' : ''}>Main exam</label><button class="btn ghost" data-act="evdel" data-v="${e.id}">Hatao</button></div>`;
+  return `<div class="panel startbox"><label><b>Exam aur form ki dates</b></label><p class="fn">Ye asli dates hain, plan ke saath nahi khisakti. Naye attempt (CDS 2, AFCAT 02, agla saal) ke liye yahan badlo. "Form" tick karo to countdown pe "Form bhar diya" ka box aata hai. "Main exam" se countdown aur warning banti hai. Date nikal jaane pe box apne aap "Ho gaye" mein chala jata hai.</p><div class="evl">${ev.length ? ev.map(row).join('') : '<p class="empty">Koi date nahi. Jodo.</p>'}</div><div class="drow"><button class="btn ghost" data-act="evadd">+ Date jodo</button>${m ? '<button class="btn ghost" data-act="fitstart">Main exam ke hisaab se start set karo</button>' : ''}${customEv() ? '<button class="btn ghost" data-act="evdef">CDS 1 2027 wali dates wapas</button>' : ''}</div></div>`;
+}
+function evChange(t) {
+  const id = t.dataset.ev, f = t.dataset.f, list = EVS(), e = list.find(x => x.id === id); if (!e) return;
+  if (f === 'k') { if (!/^\d{4}-\d\d-\d\d$/.test(t.value)) return; e.k = t.value; }
+  else if (f === 't') e.t = t.value.trim().slice(0, 60) || 'Date';
+  else if (f === 's') e.s = t.value.trim().slice(0, 80);
+  else if (f === 'f') e.form = t.checked;
+  else if (f === 'm') list.forEach(x => { x.main = x.id === id; });
+  evSave(list); render();
+}
+function dayCard(d, T) {
+  const v = g('d_' + d.k), p = dayProg(d), isT = d.k === T;
+  const tot = d.kind === 'cds' ? DAYS.length : SSBD.length;
+  const hdr = (d.kind === 'cds' ? 'Din ' : 'SSB din ') + d.n + '/' + tot + ' · Week ' + d.wk + ' · ' + esc(d.ph);
+  const prev = BYK[kd(dn(d.k) - 1)];
+  const missed = isT && prev && dayProg(prev)[0] < dayProg(prev)[1];
+  return `<div class="dnav"><button class="ib" data-act="nav" data-v="-1" aria-label="Pichhla din" ${d.k === FIRST ? 'disabled' : ''}>‹</button><div class="dt"><h2>${ld(d.k)}</h2><p class="sub">${hdr}${isT ? ' <span class="tag">Aaj</span>' : ''}</p></div><button class="ib" data-act="nav" data-v="1" aria-label="Agla din" ${d.k === LAST ? 'disabled' : ''}>›</button></div>
+  <div class="drow"><input type="date" id="pick" value="${toReal(d.k)}" min="${toReal(FIRST)}" max="${toReal(LAST)}" aria-label="Date chuno">${isT ? '' : '<button class="btn ghost" data-act="nav" data-v="0">Aaj pe jao</button>'}</div>
+  <p class="theme">${d.kind === 'cds' ? 'Week theme: <b>' + esc(d.th) + '</b>' : 'SSB / AFSB taiyari · stage: <b>' + esc(d.th) + '</b>'}</p>
+  ${noteOf(d) ? `<p class="note">${esc(noteOf(d))}</p>` : ''}${d.kind === 'cds' ? lateWarn() : ''}
+  ${(TBYK[d.k] || []).map(t => CLASH[t.n] ? `<p class="clash">Test Log mein aaj #${t.n} ${esc(t.type)} (${esc(t.paper)}) hai, par Daily Plan kuch aur kehta hai. Dekh ke decide karo.</p>` : '').join('')}
+  <div class="pbar"><i style="width:${p[1] ? p[0] / p[1] * 100 : 0}%"></i></div><p class="pc">${p[0]}/${p[1]} ho gaye</p>
+  <ul class="slots">${d.slots.map(s => `<li><label class="slot ${v[s[0]] ? 'on' : ''}"><input type="checkbox" id="s-${d.k}-${s[0]}" data-act="slot" data-k="${d.k}" data-s="${s[0]}" ${v[s[0]] ? 'checked' : ''}><span class="box" aria-hidden="true"></span><span class="sl"><b>${esc(s[1])}</b>${s[2] ? `<i>${esc(s[2])}</i>` : ''}</span><span class="st">${esc(s[3])}</span></label></li>`).join('')}</ul>
+  <div class="drow"><button class="btn" data-act="all" data-k="${d.k}">${p[0] === p[1] ? 'Sab untick karo' : 'Poora din ho gaya'}</button></div>
+  ${missed ? '<p class="hint"><b>Kal ka plan poora nahi hua.</b> Rule 1: aaj double mat karo, bas aaj ka plan karo.</p>' : ''}
+  ${d.kind === 'cds' ? '<p class="hint">College hai to: Maths 1.5h, GK 1h. Revision aur current affairs kabhi mat kaato.</p>' : ''}`;
+}
+
+function cell(x, T, big) {
+  const p = dayProg(x), done = p[1] > 0 && p[0] === p[1], past = dn(x.k) < dn(T);
+  const tl = (TBYK[x.k] || []).map(t => /^FULL/.test(t.type) ? 'M' : /^Sect/.test(t.type) ? 'S' : 'D').join('');
+  const cls = ['c', 'ph' + phI(x), done ? 'done' : '', past && !p[0] ? 'miss' : '', x.k === T ? 'today' : '', x.k === SEL ? 'sel' : ''].join(' ');
+  const nt = noteOf(x), lab = ld(x.k) + ': ' + p[0] + '/' + p[1] + ' ho gaye' + (nt ? ' · ' + nt : '') + (tl ? ' · test' : '');
+  return `<button class="${cls}" data-act="go" data-k="${x.k}" title="${esc(lab)}" aria-label="${esc(lab)}">${big ? `<span class="wd">${WD[wdi(x.k)].slice(0, 2)}</span>` : ''}<span class="dn">${ut(x.k).getUTCDate()}</span>${p[0] && !done ? `<i class="part" style="height:${p[0] / p[1] * 100}%"></i>` : ''}${nt ? '<i class="ms"></i>' : ''}${tl ? `<span class="tl">${tl}</span>` : ''}</button>`;
+}
+function weekStrip(d, T) {
+  const list = weeksOf(d.kind === 'cds' ? DAYS : SSBD).find(w => w.days.includes(d)).days;
+  return `<section class="panel"><h3>Week ${d.wk} <small>${d.kind === 'cds' ? esc(d.th) : 'SSB · ' + esc(d.th)}</small></h3><div class="wk">${list.map(x => cell(x, T, true)).join('')}</div></section>`;
+}
+function stats(T) {
+  const done = DAYS.filter(dayDone).length, past = DAYS.filter(d => dn(d.k) < dn(T)), pdn = past.filter(dayDone).length;
+  const tdone = TESTS.filter(t => g('t_' + t.n).dn).length;
+  return `<section class="panel"><div class="stats"><div><b>${done}<small>/${DAYS.length}</small></b><span>Din poore</span></div><div><b>${Math.round(done / DAYS.length * 100)}%</b><span>Plan complete</span></div><div><b>${MAINEV() ? Math.max(0, dn(MAINEV().k) - dn(todayK())) : '—'}</b><span>${MAINEV() ? 'Din ' + esc(MAINEV().t) + ' tak' : 'Main exam date nahi'}</span></div><div><b>${tdone}<small>/${TESTS.length}</small></b><span>Tests done</span></div></div><p class="fn">Ab tak ${past.length} din guzre, unme se ${pdn} poore.</p></section>`;
+}
+function ssbStats(T) {
+  const done = SSBD.filter(dayDone).length;
+  return `<section class="panel"><div class="stats"><div><b>${done}<small>/${SSBD.length}</small></b><span>SSB din poore</span></div><div><b>${Math.round(done / SSBD.length * 100)}%</b><span>SSB plan</span></div></div><p class="fn">CPSS zindagi mein ek baar milta hai. Fail = flying hamesha ke liye band.</p></section>`;
+}
+function revDue(k, T) {
+  const due = [], over = [];
+  REV.forEach(r => RL.forEach(L => { const done = !!g('r_' + r.n)[L]; if (r[L] === k) due.push([r, L, done]); else if (k === T && !done && dn(r[L]) < dn(T)) over.push([r, L, done]); }));
+  const item = (x, od) => `<li><label class="ri"><input type="checkbox" id="rv-${x[0].n}-${x[1]}" data-act="rev" data-n="${x[0].n}" data-l="${x[1]}" ${x[2] ? 'checked' : ''}><span class="box" aria-hidden="true"></span><span><b>${x[1].toUpperCase()}</b> ${esc(x[0].t)}<small>${esc(x[0].sub)} · pehli baar ${sd(x[0].k0)}${od ? ' · due tha ' + sd(x[0][x[1]]) : ''}</small></span></label></li>`;
+  const cap = 6;
+  let h = '<section class="panel"><h3>Revision tracker</h3>';
+  if (over.length) h += `<p class="rh warn">Overdue: ${over.length}</p><ul class="rlist">${over.slice(0, cap).map(x => item(x, 1)).join('')}</ul>`;
+  h += `<p class="rh">${k === T ? 'Aaj due' : sd(k) + ' ko due'}: ${due.length}</p>`;
+  h += due.length ? `<ul class="rlist">${due.slice(0, cap).map(x => item(x, 0)).join('')}</ul>` : '<p class="empty">Is din koi topic due nahi.</p>';
+  if (over.length > cap || due.length > cap) h += '<button class="lnk" data-act="tab" data-v="rev">Saare dekho (Revision tab)</button>';
+  return h + '</section>';
+}
+function testMini(t) {
+  const v = g('t_' + t.n), tot = tTot(t);
+  return `<div class="tm"><p><b>#${t.n} ${esc(t.type)}</b> · ${esc(t.paper)} · target <b>${t.target}</b></p>${CLASH[t.n] ? `<p class="clash">Daily Plan is din: ${esc(CLASH[t.n])}</p>` : ''}<div class="tmi">${PAPERS(t).map(p => `<label>${PN[p]}<input type="number" step="any" inputmode="decimal" id="tm${t.n}${p}" data-in="t" data-n="${t.n}" data-f="${p}" value="${esc(v[p] ?? '')}"></label>`).join('')}<label class="dn2"><input type="checkbox" id="tmd${t.n}" data-act="tdone" data-n="${t.n}" ${v.dn ? 'checked' : ''}>Done</label></div><p class="fn">Total: <b data-tot="${t.n}">${tot === null ? '—' : fmtN(tot)}</b> · Gap: <b data-gap="${t.n}" class="gap ${gapCls(t)}">${gapTxt(t)}</b></p></div>`;
+}
+function testBox(k, T) {
+  const list = TBYK[k] || [], pend = TESTS.filter(t => dn(t.k) < dn(T) && !g('t_' + t.n).dn);
+  let h = '<section class="panel"><h3>Test</h3>';
+  if (list.length) h += list.map(testMini).join('');
+  else { const nx = TESTS.find(t => dn(t.k) > dn(k)); h += nx ? `<p class="empty">Is din test nahi. Agla: <b>${sd(nx.k)}</b> · ${esc(nx.type)} · ${esc(nx.paper)} · target ${nx.target}</p>` : '<p class="empty">Aage koi test nahi.</p>'; }
+  if (pend.length) h += `<p class="rh warn">${pend.length} purane test ka score / done baaki</p><button class="lnk" data-act="tab" data-v="tests">Test log kholo</button>`;
+  return h + '</section>';
+}
+
+const WPS = [
+  {k:'2027-02-28', t:'Mock 160+', cp:1},
+  {k:'2027-03-14', t:'Mock 175+', cp:1}
+];
+const PHL = {'P0 Setup':'Setup', 'P1 Foundation':'Foundation', 'P2 Practice+Speed':'Practice + speed', 'P3 Revision+Mocks':'Revision + mocks', 'P4 Taper+Exam':'Exam', 'SSB':'SSB prep'};
+function drawRoute() {
+  const box = $('#route'); if (!box) return;
+  const W = box.clientWidth, H = box.clientHeight; if (!W) return;
+  const T = TP(), L = 6, R = 6, ry = 78, n0 = dn(FIRST), n1 = dn(LAST) + 1, narrow = W < 560;
+  const X = k => L + (dn(k) - n0) / (n1 - n0) * (W - L - R), dw = (W - L - R) / (n1 - n0);
+  const legs = []; let cur = null;
+  DAYS.forEach(d => { if (!cur || cur.ph !== d.ph) legs.push(cur = {ph:d.ph, a:d.k, b:d.k}); else cur.b = d.k; });
+  legs.push({ph:'SSB', a:SSBD[0].k, b:LAST});
+  let s = '';
+  legs.forEach((q, i) => {
+    const x0 = X(q.a), x1 = X(q.b) + dw, lab = PHL[q.ph] || q.ph;
+    s += q.ph === 'SSB' ? `<line class="ssbleg" x1="${(x0 + 2).toFixed(1)}" x2="${x1.toFixed(1)}" y1="${ry}" y2="${ry}"/>` : `<rect class="leg${i}" x="${x0.toFixed(1)}" y="${ry - 5}" width="${Math.max(1, x1 - x0 - 1.5).toFixed(1)}" height="10" rx="5"/>`;
+    if (x1 - x0 > lab.length * 7.4 + 10) s += `<text class="pl" x="${(x0 + 2).toFixed(1)}" y="${ry + 34}">${esc(lab)}</text>`;
+  });
+  DAYS.concat(SSBD).forEach(d => { const p = dayProg(d); if (p[0]) { const full = p[0] === p[1]; s += `<rect class="tick ${full ? 'full' : ''}" x="${(X(d.k) + dw / 2 - Math.min(1.5, dw / 2)).toFixed(1)}" y="${ry + 8}" width="${Math.max(1, Math.min(3, dw)).toFixed(1)}" height="${full ? 10 : 6}"/>`; } });
+  const lanes = [ry - 20, ry - 39, ry - 58], used = [[], [], []];
+  const fits = (li, a, b) => used[li].every(u => b + 8 < u[0] || a - 8 > u[1]);
+  const place = (x, txt, force) => {
+    const w = txt.length * 7.5 + 6;
+    let a = Math.max(2, Math.min(W - 2 - w, x - w / 2));
+    for (let li = 0; li < 3; li++) if (fits(li, a, a + w)) { used[li].push([a, a + w]); return [li, a]; }
+    if (!force) return null;
+    used[1].push([a, a + w]); return [1, a];
+  };
+  const tx = Math.min(W - R - 8, Math.max(L + 8, X(clampK(T)) + dw / 2));
+  const tLab = 'Aaj · ' + sd(T);
+  const tp = place(tx, tLab, true);
+  let wps = '';
+  const evw = EVS().map(e => ({k:e.k, t:e.t.length > 18 ? e.t.slice(0, 17) + '…' : e.t, main:e.main, real:1})).sort((a, b) => b.main - a.main);
+  evw.concat(WPS).forEach(w => {
+    if (w.cp && narrow) return;
+    const pk = w.real ? toPlan(w.k) : w.k; if (dn(pk) < n0 || dn(pk) >= n1) return;
+    const x = X(pk) + dw / 2, txt = narrow ? w.t : w.t + ' ' + sd(pk);
+    const lab = txt;
+    const pl = place(x, lab, !!w.main);
+    if (pl) { const y = lanes[pl[0]]; wps += `<line class="stem" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${ry - 7}" y2="${y + 4}"/><text class="${w.main ? 'main' : ''}" x="${pl[1].toFixed(1)}" y="${y}">${esc(lab)}</text>`; }
+    wps += w.cp ? `<circle class="wp cp" cx="${x.toFixed(1)}" cy="${ry}" r="4.5"/>` : `<rect class="wp" x="${(x - 5).toFixed(1)}" y="${ry - 5}" width="10" height="10" transform="rotate(45 ${x.toFixed(1)} ${ry})"/>`;
+  });
+  const sc = narrow ? .85 : 1;
+  s += wps + `<line class="stem" x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${ry - 12}" y2="${lanes[tp[0]] + 4}"/><text class="main" x="${tp[1].toFixed(1)}" y="${lanes[tp[0]]}">${esc(tLab)}</text>`;
+  s += `<g transform="translate(${tx.toFixed(1)} ${ry}) scale(${sc})"><path class="plane" d="M14 0L5-2.2-1.5-12h-3.4L-2-2.2h-7.6l-3-4.6h-2.4l1.4 6.8-1.4 6.8h2.4l3-4.6H-2l-2.9 9.8h3.4L5 2.2z"/></g>`;
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+}
+
+function legend(kind) {
+  const phs = kind === 'cds' ? ['P0 Setup', 'P1 Foundation', 'P2 Practice+Speed', 'P3 Revision+Mocks', 'P4 Taper+Exam'] : [...new Set(SSBD.map(d => d.ph))];
+  return `<div class="legend">${phs.map((p, i) => `<span><i class="sw ph${i}"></i>${esc(p)}</span>`).join('')}<span><i class="sw done"></i>Poora</span><span><i class="sw partl"></i>Thoda hua</span><span><i class="sw ph1 miss"></i>Chhoot gaya</span><span><i class="sw todayl"></i>Aaj</span><span><i class="sw msl"></i>Milestone</span>${kind === 'cds' ? '<span><b>S</b>&nbsp;sectional · <b>M</b>&nbsp;mock · <b>D</b>&nbsp;diagnostic</span>' : ''}</div>`;
+}
+const lbHead = () => `<div class="lbr lbh"><span></span>${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<span>${x}</span>`).join('')}<span class="wt">Theme · poore din</span></div>`;
+function lbRow(w, T) {
+  const first = w.days[0], off = (wdi(first.k) + 6) % 7;
+  const padc = n => Array(Math.max(0, n)).fill('<span class="c pad"></span>').join('');
+  const dc = w.days.filter(dayDone).length;
+  return `<div class="lbr"><span class="wl">Wk ${w.wk}<small>${sd(first.k)}</small></span>${padc(off)}${w.days.map(x => cell(x, T)).join('')}${padc(7 - off - w.days.length)}<span class="wt">${esc(first.th)} <small>${dc}/${w.days.length}</small></span></div>`;
+}
+const mark = (s, q) => { const i = s.toLowerCase().indexOf(q); return i < 0 ? esc(s) : esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length)); };
+function searchRes(q0) {
+  const q = (q0 || '').trim().toLowerCase(); if (q.length < 2) return '';
+  const out = [];
+  DAYS.concat(SSBD).forEach(d => { const hits = d.slots.filter(s => s[3].toLowerCase().includes(q)); if (hits.length || d.th.toLowerCase().includes(q)) out.push([d, hits]); });
+  if (!out.length) return `<p class="cnt">"${esc(q0.trim())}" plan mein nahi mila.</p>`;
+  return `<p class="cnt">${out.length} din mile${out.length > 60 ? ', pehle 60 dikh rahe hain' : ''}</p><ul class="res">${out.slice(0, 60).map(([d, h]) => `<li><button data-act="go" data-k="${d.k}"><b>${sd(d.k)}</b>${h.length ? h.map(s => esc(s[1]) + ': ' + mark(s[3], q)).join(' · ') : 'Theme: ' + mark(d.th, q)}</button></li>`).join('')}</ul>`;
+}
+
+const seg = (name, opts, cur) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-act="seg" data-g="${name}" data-v="${v}" aria-pressed="${v === cur}">${l}</button>`).join('')}</div>`;
+const confOpts = c => ['', 1, 2, 3, 4, 5].map(x => `<option value="${x}" ${String(c ?? '') === String(x) ? 'selected' : ''}>${x === '' ? 'Conf –' : 'Conf ' + x}</option>`).join('');
+function revRow(r, T) {
+  const v = g('r_' + r.n);
+  return `<div class="rr"><div class="rt"><b>${esc(r.t)}</b><small>${esc(r.sub)} · pehli baar ${sd(r.k0)}</small></div><div class="rc">${RL.map(L => { const done = !!v[L], od = !done && dn(r[L]) < dn(T), du = !done && r[L] === T; return `<button class="rb ${done ? 'ok' : od ? 'over' : du ? 'due' : ''}" data-act="revb" data-n="${r.n}" data-l="${L}" aria-pressed="${done}" aria-label="${L.toUpperCase()} ${sd(r[L])}${done ? ' ho gaya' : od ? ' overdue' : ''}"><span>${L.toUpperCase()}${done ? ' ✓' : ''}</span>${sd(r[L])}</button>`; }).join('')}<select id="rc${r.n}" data-in="rc" data-n="${r.n}" aria-label="Confidence">${confOpts(v.c)}</select></div></div>`;
+}
+function sylRow(s) {
+  const v = g('s_' + s.n);
+  return `<div class="sr"><div class="rt"><b>${esc(s.t)}</b><small>~${esc(s.q)} Q · <span class="pri ${s.pri === 'HIGHEST' ? 'hi' : ''}">${esc(s.pri)}</span></small></div><div class="rc">${SL.map(([L, n, ab]) => `<button class="tg" data-act="syl" data-n="${s.n}" data-l="${L}" aria-pressed="${!!v[L]}" aria-label="${esc(n)}" title="${esc(n)}">${ab}</button>`).join('')}<select id="sc${s.n}" data-in="sc" data-n="${s.n}" aria-label="Confidence">${confOpts(v.c)}</select></div></div>`;
+}
+function testSum() {
+  const T = TP(), done = TESTS.filter(t => g('t_' + t.n).dn).length;
+  const fm = TESTS.filter(t => /^FULL MOCK/.test(t.type)), fmd = fm.filter(t => g('t_' + t.n).dn).length;
+  const sc = TESTS.filter(isFull).map(t => tTot(t)).filter(x => x !== null);
+  const best = sc.length ? Math.max(...sc) : null, l3 = sc.slice(-3), avg = l3.length ? l3.reduce((a, x) => a + x, 0) / l3.length : null;
+  const pend = TESTS.filter(t => dn(t.k) < dn(T) && !g('t_' + t.n).dn).length;
+  const wc = {}; TESTS.forEach(t => { const w = (g('t_' + t.n).w || '').trim(); if (w) { const key = w.toLowerCase(); (wc[key] = wc[key] || {w, c:0}).c++; } });
+  const rep = Object.values(wc).filter(x => x.c >= 3);
+  return `<div class="tiles"><div class="tile"><b>${done}/${TESTS.length}</b><span>Tests done</span></div><div class="tile"><b>${fmd}/${fm.length}</b><span>Full mocks done</span></div><div class="tile"><b>${best === null ? '—' : fmtN(best)}</b><span>Best total /300</span></div><div class="tile"><b>${avg === null ? '—' : fmtN(avg)}</b><span>Last 3 full tests ka avg</span></div><div class="tile ${pend ? 'hot' : ''}"><b>${pend}</b><span>Purane test baaki</span></div></div>${rep.length ? `<p class="note">${rep.map(x => `"${esc(x.w)}" ${x.c} baar weakest aaya`).join(' · ')}. Agla hafta isi par do.</p>` : ''}`;
+}
+function testRow(t, T) {
+  const v = g('t_' + t.n), ps = PAPERS(t), pend = dn(t.k) < dn(T) && !v.dn;
+  const inp = p => ps.includes(p) ? `<td data-l="${PN[p]}"><input type="number" step="any" inputmode="decimal" id="t${t.n}${p}" data-in="t" data-n="${t.n}" data-f="${p}" value="${esc(v[p] ?? '')}" aria-label="#${t.n} ${PN[p]}"></td>` : `<td class="nap" data-l="${PN[p]}"><span class="na">—</span></td>`;
+  return `<tr class="${pend ? 'pend' : ''} ${t.k === T ? 'today' : ''}"><td class="wide" data-l="Test"><b>#${t.n} · ${sd(t.k)}</b><small>${esc(t.type)} · ${esc(t.paper)}</small>${CLASH[t.n] ? `<span class="clash">Daily Plan is din: ${esc(CLASH[t.n])}</span>` : ''}</td><td class="num" data-l="Target">${t.target}</td>${inp('e')}${inp('g')}${inp('m')}<td class="num" data-l="Total"><b data-tot="${t.n}">${tTot(t) === null ? '—' : fmtN(tTot(t))}</b></td><td class="num" data-l="Gap"><b data-gap="${t.n}" class="gap ${gapCls(t)}">${gapTxt(t)}</b></td><td class="wide" data-l="Weakest area"><input type="text" id="t${t.n}w" data-in="t" data-n="${t.n}" data-f="w" value="${esc(v.w || '')}" placeholder="jaise: Geometry" aria-label="#${t.n} weakest area"></td><td class="wide" data-l="Agle hafte kya karna hai"><input type="text" id="t${t.n}a" data-in="t" data-n="${t.n}" data-f="a" value="${esc(v.a || '')}" placeholder="action" aria-label="#${t.n} action"></td><td data-l="Done"><input type="checkbox" id="t${t.n}d" data-act="tdone" data-n="${t.n}" ${v.dn ? 'checked' : ''} aria-label="#${t.n} done"></td></tr>`;
+}
+const calcHtml = () => `<h3>Negative marking calculator</h3><div class="calc"><label>Paper<select id="cp"><option value="e">English · 120 Q</option><option value="g">GK · 120 Q</option><option value="m">Maths · 100 Q</option></select></label><label>Sahi<input id="cr" type="number" min="0" inputmode="numeric" value="80"></label><label>Galat<input id="cw" type="number" min="0" inputmode="numeric" value="20"></label></div><div class="cout" id="cout"></div><p class="fn">80 / 20 sirf example hai, apne number daalo. English/GK: sahi +0.8333, galat −0.2778. Maths: sahi +1, galat −0.3333. 3 galat = 1 sahi ka nuksaan. Har paper mein kam se kam 20 marks zaroori.</p>`;
+function calcOut() {
+  const o = $('#cout'); if (!o) return;
+  const p = $('#cp').value, r = Math.max(0, Math.floor(+$('#cr').value || 0)), w = Math.max(0, Math.floor(+$('#cw').value || 0));
+  const Q = p === 'm' ? 100 : 120, per = 100 / Q, pen = per / 3, att = r + w;
+  if (att > Q) { o.innerHTML = `<p class="rh warn">Sahi + galat = ${att}, ye ${Q} se zyada nahi ho sakta.</p>`; return; }
+  const m = r * per - w * pen;
+  o.innerHTML = `<b>${fmtN(m)}</b> <span class="fn">/ 100</span><p class="fn">${r} × ${fmt4(per)} − ${w} × ${fmt4(pen)} = ${fmtN(m)} · Attempt ${att}/${Q} · Accuracy ${att ? Math.round(r / att * 100) : 0}% · Chhode ${Q - att}${m < 20 ? ' · <b class="neg">20 se kam: ye paper fail</b>' : ''}</p>`;
+}
+function drawChart() {
+  const box = $('#tchart'); if (!box) return;
+  const W = box.clientWidth, H = box.clientHeight; if (!W) return;
+  const F = TESTS.filter(isFull), m = {l:38, r:14, t:16, b:28}, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const dx = pw / (F.length - 1), X = i => m.l + i * dx, Y = v => m.t + ph - Math.max(0, Math.min(300, v)) / 300 * ph;
+  let s = '';
+  [0, 100, 200, 300].forEach(v => { s += `<line class="gl" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`; });
+  s += `<rect class="cut" x="${m.l}" y="${Y(158)}" width="${pw}" height="${Y(118) - Y(158)}"/><text x="${W - m.r - 6}" y="${Y(118) - 6}" text-anchor="end">AFA cut-off 118–158</text>`;
+  let tp = '';
+  F.forEach((t, i) => { const a = Math.max(m.l, X(i) - dx / 2), b = Math.min(W - m.r, X(i) + dx / 2); tp += (i ? 'L' : 'M') + a.toFixed(1) + ' ' + Y(t.target).toFixed(1) + 'L' + b.toFixed(1) + ' ' + Y(t.target).toFixed(1); });
+  s += `<path class="tgt" d="${tp}"/><text x="${W - m.r}" y="${Y(F[F.length - 1].target) - 8}" text-anchor="end">Target ${F[F.length - 1].target}</text>`;
+  const pts = F.map((t, i) => [i, tTot(t)]).filter(p => p[1] !== null);
+  if (pts.length) {
+    s += `<path class="act" d="${pts.map((p, j) => (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('')}"/>`;
+    pts.forEach(p => { s += `<circle class="dot" cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="5"/>`; });
+    const lp = pts[pts.length - 1]; s += `<text class="lv" x="${X(lp[0]).toFixed(1)}" y="${(Y(lp[1]) - 12).toFixed(1)}" text-anchor="middle">${fmtN(lp[1])}</text>`;
+  } else s += `<text class="lv" x="${m.l + pw / 2}" y="${m.t + ph * .3}" text-anchor="middle">Abhi koi full test score nahi</text><text x="${m.l + pw / 2}" y="${m.t + ph * .3 + 18}" text-anchor="middle">Marks bharo, line yahin banegi</text>`;
+  const step = Math.max(1, Math.ceil(F.length / Math.max(2, Math.floor(pw / 58))));
+  F.forEach((t, i) => { if (i % step === 0) s += `<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${sd(t.k)}</text>`; });
+  s += `<line class="hl" id="hl" x1="0" x2="0" y1="${m.t}" y2="${m.t + ph}" visibility="hidden"/>`;
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Full tests ka total aur target">${s}</svg><div class="tip" id="tip" hidden></div>`;
+  box.onpointermove = e => {
+    const rc = box.getBoundingClientRect(), x = e.clientX - rc.left, i = Math.max(0, Math.min(F.length - 1, Math.round((x - m.l) / dx))), t = F[i], tot = tTot(t);
+    const hl = $('#hl'), tip = $('#tip');
+    hl.setAttribute('x1', X(i)); hl.setAttribute('x2', X(i)); hl.setAttribute('visibility', 'visible');
+    tip.hidden = false;
+    tip.textContent = '#' + t.n + ' · ' + sd(t.k) + ' · ' + t.type + ' · target ' + t.target + (tot === null ? ' · score nahi bhara' : ' · total ' + fmtN(tot) + ' (' + gapTxt(t) + ')');
+    const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(W - tw, X(i) + 10 + tw > W ? X(i) - tw - 10 : X(i) + 10)) + 'px'; tip.style.top = (m.t + 4) + 'px';
+  };
+  box.onpointerleave = () => { const hl = $('#hl'), tip = $('#tip'); if (hl) hl.setAttribute('visibility', 'hidden'); if (tip) tip.hidden = true; };
+}
+function afsbCard(r) {
+  const hl = /RESULT|CPSS/.test(r[2]);
+  return `<div class="ac ${hl ? 'cut' : ''}"><h4>${esc(r[2])}</h4><p class="as">${esc(r[1])} · ${esc(r[4])}</p><dl><dt>Format</dt><dd>${esc(r[3])}</dd><dt>Kya dekhte hain</dt><dd>${esc(r[5])}</dd><dt>Taiyari</dt><dd>${esc(r[6])}</dd></dl></div>`;
+}
+const stCls = s => /^OFFICIAL/.test(s) ? 'ok' : /REPORTED/.test(s) ? 'rep' : 'est';
+function syncNote() {
+  if (SYNCST === 'ok') return 'Progress tumhare account mein save hoti hai, isliye phone aur laptop dono pe same dikhegi. Backup file bhi rakh sakte ho.';
+  if (IN_ART && SYNCST !== 'local') return 'Account sync abhi chal nahi raha, progress is device pe save ho rahi hai. Backup file le lo.';
+  return 'Progress isi browser mein save hoti hai. Doosre device ya browser pe le jaane ke liye Backup file lo, wahan "Backup se wapas lao" karo.';
+}
+
+const VIEWS = {
+  aaj() {
+    const T = TP(), d = BYK[SEL];
+    return `<section class="band"><div class="wrap"><div class="route" id="route" role="img" aria-label="${esc('Route ' + sd(FIRST) + ' se ' + sd(LAST) + ' tak. Aaj ' + sd(T) + '.' + (MAINEV() ? ' ' + MAINEV().t + ', ' + Math.max(0, dn(MAINEV().k) - dn(todayK())) + ' din baaki.' : ''))}"></div>${chips(T)}</div></section><div class="wrap grid2"><article class="card">${dayCard(d, T)}</article><aside class="side">${weekStrip(d, T)}${d.kind === 'cds' ? stats(T) + revDue(d.k, T) + testBox(d.k, T) : ssbStats(T)}</aside></div>`;
+  },
+  plan() {
+    const T = TP();
+    return `<section class="wrap"><div class="vh"><h2>Logbook · ${DAYS.length} din</h2><p>Har dabba ek din hai. Hara = poora, neeche se bhara = thoda hua, tircha = chhoot gaya, saffron ring = aaj. Dabba dabao, us din ka plan khulega.</p></div><div class="panel startbox"><label for="startpick"><b>Plan kab se shuru karna hai?</b></label><div class="drow"><input type="date" id="startpick" value="${toReal(FIRST)}">${OFF() ? '<button class="btn ghost" data-act="startreset">30 Nov 2026 pe wapas</button>' : ''}</div><p class="fn">Jo date chunoge wahi Day 1 banega, aur saari dates (daily plan, revision, tests, SSB) usi hisaab se khisak jayengi. Form aur exam ki asli dates nahi badalti. Monday chunoge to Saturday-Sunday wale tests weekend pe hi aayenge. Tick kiya hua progress nahi mitega.</p>${lateWarn()}</div>${evEditor()}${legend('cds')}<div class="lb">${lbHead()}${weeksOf(DAYS).map(w => lbRow(w, T)).join('')}</div><div class="search"><label for="q">Plan mein dhundo</label><input id="q" type="search" placeholder="jaise: Trigonometry, Polity, mock" value="${esc(UI.q || '')}" autocomplete="off"></div><div id="qres">${searchRes(UI.q)}</div></section>`;
+  },
+  rev() {
+    const T = TP(), f = UI.rf || 'due', sub = UI.rs || 'all';
+    const cnt = RL.map(L => REV.filter(r => g('r_' + r.n)[L]).length);
+    const weak = REV.filter(r => [1, 2].includes(+g('r_' + r.n).c)).length;
+    const overN = REV.reduce((a, r) => a + RL.filter(L => !g('r_' + r.n)[L] && dn(r[L]) < dn(T)).length, 0);
+    let list = REV.filter(r => sub === 'all' || r.sub === sub);
+    if (f === 'due') list = list.filter(r => RL.some(L => !g('r_' + r.n)[L] && dn(r[L]) <= dn(T)));
+    else if (f === 'next') list = list.filter(r => RL.some(L => !g('r_' + r.n)[L] && dn(r[L]) > dn(T) && dn(r[L]) <= dn(T) + 7));
+    else if (f === 'weak') list = list.filter(r => [1, 2].includes(+g('r_' + r.n).c));
+    const pct = c => Math.round(c / REV.length * 100) + '%';
+    return `<section class="wrap"><div class="vh"><h2>Revision tracker · ${REV.length} topics</h2><p>Har topic 3 baar: padhne ke 7 din baad (R1), 21 din baad (R2), aur Phase 3 mein (R3). Date wala button dabao = ho gaya.</p></div><div class="tiles"><div class="tile"><b>${pct(cnt[0])}</b><span>R1 done</span></div><div class="tile"><b>${pct(cnt[1])}</b><span>R2 done</span></div><div class="tile"><b>${pct(cnt[2])}</b><span>R3 done</span></div><div class="tile ${overN ? 'hot' : ''}"><b>${overN}</b><span>Overdue revisions</span></div><div class="tile"><b>${weak}</b><span>Weak topics (conf 1–2)</span></div></div><div class="filters">${seg('rf', [['due', 'Due + overdue'], ['next', 'Agle 7 din'], ['weak', 'Weak 1–2'], ['all', 'Sab ' + REV.length]], f)}${seg('rs', [['all', 'Maths + GK'], ['Maths', 'Maths'], ['GK', 'GK']], sub)}</div><div class="rl">${list.length ? list.map(r => revRow(r, T)).join('') : `<p class="empty">${f === 'due' ? 'Koi revision due nahi. Badhiya.' : 'Is filter mein kuch nahi.'}</p>`}</div><p class="fn">Confidence 1–2 wale topics ko Phase 3 mein sabse pehle uthao.</p></section>`;
+  },
+  tests() {
+    const T = TP();
+    return `<section class="wrap"><div class="vh"><h2>Test log · ${TESTS.length} tests</h2><p>Marks bharo, total aur gap khud aayega. Rule 2: score mock se nahi, analysis se badhta hai. 3 ghante ka mock = 2 ghante analysis.</p></div><div id="tsum">${testSum()}</div><div class="grid2 t2"><section class="panel"><h3>Full tests: total /300 vs target</h3><div class="chart" id="tchart"></div><p class="fn">Dashed line = Test Log ke targets. Grey patti = AFA written cut-off 118–158 (pichhle saal, reported). Written target 165+.</p></section><section class="panel">${calcHtml()}</section></div><div class="scroll"><table class="tt stack"><thead><tr><th>Test</th><th>Target</th><th>English</th><th>GK</th><th>Maths</th><th>Total</th><th>Gap</th><th>Weakest area</th><th>Agle hafte kya</th><th>Done</th></tr></thead><tbody>${TESTS.map(t => testRow(t, T)).join('')}</tbody></table></div><p class="fn">Test Log: 1 diagnostic + 18 sectional + 15 Sunday mocks + 4 extra mocks = 38 ("How to use" sheet mein 19 sectional / 16 mocks likha hai). 6 tests ki date Daily Plan se match nahi karti: 30 Jan, 31 Jan (AFCAT exam ka din), 18 Mar, 25 Mar, 1 Apr, 10 Apr. Unke neeche note likha hai.</p></section>`;
+  },
+  syl() {
+    const cnt = SL.map(([L]) => SYL.filter(s => g('s_' + s.n)[L]).length);
+    return `<section class="wrap"><div class="vh"><h2>Syllabus checklist · ${SYL.length} topics</h2><p>Har topic ke 5 kaam: T = theory, P = practice, phir R1, R2, R3. Button dabao = ho gaya.</p></div><div class="bars">${SL.map(([L, n], i) => `<div class="bar"><span>${n}</span><div class="bt"><i style="width:${cnt[i] / SYL.length * 100}%"></i></div><b class="num">${cnt[i]}/${SYL.length}</b></div>`).join('')}</div>${['Maths', 'English', 'GK'].map(sb => { const l = SYL.filter(s => s.sub === sb); return `<h3 class="sh">${sb} <small>${l.length} topics</small></h3><div class="sy">${l.map(sylRow).join('')}</div>`; }).join('')}<p class="fn">~Q = har topic se kitne sawaal aate hain, tumhara PYQ andaaza (official breakdown nahi).</p></section>`;
+  },
+  ssb() {
+    const T = TP(), done = SSBD.filter(dayDone).length;
+    return `<section class="wrap"><div class="vh"><h2>SSB plan · ${SSBD.length} din</h2><p>12 Apr se 30 Jun. Written result ~2 mahine leta hai, usi gap mein SSB ki taiyari. Dabba dabao, us din ke 4 slot Aaj tab mein khulenge.</p></div><div class="tiles"><div class="tile"><b>${done}/${SSBD.length}</b><span>Din poore</span></div><div class="tile"><b>${Math.round(done / SSBD.length * 100)}%</b><span>Complete</span></div><div class="tile"><b>${Math.max(0, dn(SSBD[0].k) - dn(T))}</b><span>Din SSB phase tak</span></div></div>${legend('ssb')}<div class="lb">${lbHead()}${weeksOf(SSBD).map(w => lbRow(w, T)).join('')}</div><h3 class="sh">Yaad rakhne wali dates</h3><ul class="notes">${SSBD.filter(d => noteOf(d)).map(d => `<li><button data-act="go" data-k="${d.k}"><b>${sd(d.k)}</b>${esc(noteOf(d))}</button></li>`).join('')}</ul></section>`;
+  },
+  afsb() {
+    const gr = []; D.AFSB.forEach(r => { let x = gr.find(q => q.d === r[0]); if (!x) gr.push(x = {d:r[0], rows:[]}); x.rows.push(r); });
+    const short = r => r[2].replace(/^.*?:\s*/, '').replace(/\s*\(.*\)\s*$/, '');
+    return `<section class="wrap"><div class="vh"><h2>AFSB: board par asal mein kya hota hai</h2><p>Din ba din, tumhari sheet "AFSB 5-Day Reality" se. Saffron cards = jahan sabse zyada log bahar hote hain.</p></div><ol class="flow">${gr.map(x => `<li><b>${esc(x.d)}</b><span>${esc(x.rows.map(short).join(', '))}</span></li>`).join('')}</ol>${gr.map(x => `<h3 class="sh">${esc(x.d)}</h3><div class="agrid">${x.rows.map(afsbCard).join('')}</div>`).join('')}</section>`;
+  },
+  facts() {
+    return `<section class="wrap"><div class="vh"><h2>Facts aur rules</h2><p>Kaunsa number official hai aur kaunsa andaaza. Tumhari sheet "Facts &amp; Sources" aur "How to use" se.</p></div><div class="legend"><span><i class="stt ok">OFFICIAL</i>notification se</span><span><i class="stt rep">REPORTED</i>verify kar lo</span><span><i class="stt est">ESTIMATE</i>andaaza, guarantee nahi</span></div><div class="scroll"><table class="stack ft"><thead><tr><th>Fact</th><th>Value</th><th>Status</th><th>Source / note</th></tr></thead><tbody>${D.FACTS.map(f => `<tr><td data-l="Fact"><b>${esc(f[0])}</b></td><td data-l="Value">${esc(f[1])}</td><td data-l="Status"><i class="stt ${stCls(f[2])}">${esc(f[2])}</i></td><td data-l="Source / note">${esc(f[3])}</td></tr>`).join('')}</tbody></table></div><p class="fn">${esc(D.FNOTE[1] || '')}</p><div class="how">${D.HOWS.map(([h, lines]) => `<section><h3>${esc(h)}</h3>${lines.map(l => `<p>${esc(l)}</p>`).join('')}</section>`).join('')}</div><section class="panel" style="margin-top:22px"><h3>Tumhara data</h3><p class="fn" id="syncnote">${syncNote()}</p><div class="tools"><button class="btn ghost" data-act="backup">Backup file lo</button><label class="btn ghost file">Backup se wapas lao<input type="file" id="restore" accept="application/json,.json"></label><button class="btn ghost" data-act="reset">Sab reset</button></div><div id="bk"></div></section></section>`;
+  }
+};
+
+let RO = null;
+function watch(el, fn) { if (RO) { RO.disconnect(); RO = null; } if (el && window.ResizeObserver) { RO = new ResizeObserver(() => fn()); RO.observe(el); } else if (el) fn(); }
+const focusKey = el => { if (el.id) return '#' + CSS.escape(el.id); const ds = el.dataset, parts = ['act', 'k', 's', 'n', 'l', 'v', 'g', 'in', 'f'].filter(x => ds[x] !== undefined).map(x => `[data-${x}="${CSS.escape(ds[x])}"]`); return parts.length ? el.tagName.toLowerCase() + parts.join('') : null; };
+let pend = false;
+let rendering = false, again = false;
+function render() {
+  if (rendering) { again = true; return; }
+  rendering = true;
+  try { doRender(); } finally { rendering = false; }
+  if (again) { again = false; setTimeout(render, 0); }
+}
+function doRender() {
+  pend = false;
+  if (!VIEWS[UI.tab]) UI.tab = 'aaj';
+  const a = document.activeElement, view = $('#view');
+  const key = a && a !== document.body && (view.contains(a) || $('#tabs').contains(a)) ? focusKey(a) : null;
+  $$('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === UI.tab)));
+  view.innerHTML = VIEWS[UI.tab]();
+  if (UI.tab === 'aaj') watch($('#route'), drawRoute);
+  else if (UI.tab === 'tests') { watch($('#tchart'), drawChart); calcOut(); }
+  else watch(null);
+  if (key) { const el = document.querySelector(key); if (el) el.focus({preventScroll:true}); }
+}
+function scheduleRender() {
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && $('#view').contains(a)) { pend = true; return; }
+  render();
+}
+document.addEventListener('focusout', () => { if (pend) setTimeout(() => { if (pend) scheduleRender(); }, 0); });
+
+function onTestInput(el) {
+  const n = +el.dataset.n, f = el.dataset.f, k = 't_' + n, v = Object.assign({}, g(k)), raw = el.value.trim();
+  if (f === 'w' || f === 'a') { if (raw) v[f] = raw.slice(0, 120); else delete v[f]; }
+  else if (raw === '' || isNaN(+raw)) delete v[f]; else v[f] = Math.round(+raw * 1000) / 1000;
+  put(k, v, 700);
+  const t = TESTS[n - 1];
+  $$(`[data-tot="${n}"]`).forEach(e => { e.textContent = tTot(t) === null ? '—' : fmtN(tTot(t)); });
+  $$(`[data-gap="${n}"]`).forEach(e => { e.textContent = gapTxt(t); e.className = 'gap ' + gapCls(t); });
+  $$(`[data-in="t"][data-n="${n}"][data-f="${f}"]`).forEach(e => { if (e !== el) e.value = el.value; });
+  const sm = $('#tsum'); if (sm) sm.innerHTML = testSum();
+  if ($('#tchart')) drawChart();
+}
+function toast(msg) {
+  let t = $('#toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2800);
+}
+function backup() {
+  const txt = JSON.stringify({app:'cds-afa-tracker', v:1, saved:todayK(), data:S});
+  const name = 'cds-tracker-backup-' + todayK() + '.json', bk = $('#bk');
+  const showText = () => { if (bk) bk.innerHTML = `<p class="fn">Download nahi hua? Ye text copy karke kahin save kar lo (wapas laane ke liye .json file mein daal dena):</p><textarea readonly id="bktxt">${esc(txt)}</textarea>`; };
+  if (DLS) { DLS.save({filename:name, data:new Blob([txt], {type:'application/json'})}).then(() => toast('Backup file save ho gayi'), e => { if (!(e && e.code === 'declined')) showText(); }); return; }
+  if (IN_ART) { showText(); return; }
+  try { const u = URL.createObjectURL(new Blob([txt], {type:'application/json'})), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Backup file download ho gayi'); } catch (e) { showText(); }
+}
+const cleanItem = o => { const r = {}; Object.keys(o).slice(0, 24).forEach(k => { const v = o[k]; if (/^[a-z0-9]{1,3}$/.test(k) && ((typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 200))) r[k] = v; }); return r; };
+function restore(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let o = null; try { o = JSON.parse(rd.result); } catch (e) {}
+    const data = o && o.app === 'cds-afa-tracker' && o.data;
+    if (!data || typeof data !== 'object') { toast('Ye backup file sahi nahi'); return; }
+    let c = 0;
+    Object.keys(data).forEach(k => { const v = data[k]; if (/^[drtsx]_[A-Za-z0-9.-]{1,20}$/.test(k) && v && typeof v === 'object' && !Array.isArray(v)) { const cl = cleanItem(v); if (Object.keys(cl).length) { put(k, cl); c++; } } });
+    toast(c + ' cheezein wapas aa gayi'); render();
+  };
+  rd.readAsText(f); inp.value = '';
+}
+let resetArm = 0;
+function resetAll(b) {
+  if (!resetArm) { resetArm = 1; b.textContent = 'Pakka? Sab progress mit jayegi. Haan, mitao'; b.classList.add('warn'); setTimeout(() => { resetArm = 0; if (b.isConnected) { b.textContent = 'Sab reset'; b.classList.remove('warn'); } }, 5000); return; }
+  resetArm = 0; Object.keys(S).forEach(k => put(k, null)); toast('Sab reset ho gaya'); render();
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'INPUT') return;
+  const a = b.dataset.act;
+  if (a === 'tab') { UI.tab = b.dataset.v; saveUI(); render(); window.scrollTo(0, 0); }
+  else if (a === 'go') { SEL = b.dataset.k; UI.tab = 'aaj'; saveUI(); render(); window.scrollTo(0, 0); }
+  else if (a === 'nav') { const v = +b.dataset.v; SEL = v ? clampK(kd(dn(SEL) + v)) : clampK(TP()); render(); }
+  else if (a === 'all') { const d = BYK[b.dataset.k], p = dayProg(d), v = {}; if (p[0] !== p[1]) d.slots.forEach(s => { v[s[0]] = 1; }); put('d_' + d.k, v); render(); }
+  else if (a === 'revb') { tog('r_' + b.dataset.n, b.dataset.l); render(); }
+  else if (a === 'syl') { tog('s_' + b.dataset.n, b.dataset.l); render(); }
+  else if (a === 'seg') { UI[b.dataset.g] = b.dataset.v; saveUI(); render(); }
+  else if (a === 'evadd') { const list = EVS(); let i = 1; while (list.some(e => e.id === 'e' + i)) i++; list.push({id:'e' + i, k:todayK(), t:'Nayi date', s:'', form:false, main:!list.some(e => e.main)}); evSave(list); render(); const el = document.getElementById('ev-e' + i + '-t'); if (el) el.focus(); }
+  else if (a === 'evdel') { evSave(EVS().filter(e => e.id !== b.dataset.v)); render(); }
+  else if (a === 'evdef') { put('x_ev', null); render(); }
+  else if (a === 'fitstart') { const m = MAINEV(); if (m) { const st = kd(dn(m.k) - (DAYS.length - 1)); put('x_cfg', st === FIRST ? null : {st}); SEL = clampK(TP()); render(); const left = dn(m.k) - dn(todayK()) + 1; toast(left < DAYS.length ? 'Start ' + sdR(st) + '. Exam tak sirf ' + Math.max(0, left) + ' din, plan aaj Din ' + Math.max(1, DAYS.length - left + 1) + ' pe hai' : 'Start ' + sdR(st) + ' set ho gaya'); } }
+  else if (a === 'startreset') { put('x_cfg', null); SEL = clampK(TP()); render(); }
+  else if (a === 'backup') backup();
+  else if (a === 'reset') resetAll(b);
+});
+document.addEventListener('change', e => {
+  const t = e.target, a = t.dataset.act, i = t.dataset.in;
+  if (a === 'slot') { setF('d_' + t.dataset.k, t.dataset.s, t.checked); render(); }
+  else if (a === 'rev') { setF('r_' + t.dataset.n, t.dataset.l, t.checked); render(); }
+  else if (a === 'tdone') { setF('t_' + t.dataset.n, 'dn', t.checked); render(); }
+  else if (a === 'dl') { setF('x_dl', t.dataset.v, t.checked); render(); }
+  else if (i === 'rc' || i === 'sc') { const k = (i === 'rc' ? 'r_' : 's_') + t.dataset.n, v = Object.assign({}, g(k)); if (t.value) v.c = +t.value; else delete v.c; put(k, v); render(); }
+  else if (t.id === 'pick') { const pk = t.value && toPlan(t.value); if (pk && BYK[pk]) { SEL = pk; render(); } }
+  else if (t.id === 'startpick') { if (/^\d{4}-\d\d-\d\d$/.test(t.value)) { put('x_cfg', t.value === FIRST ? null : {st:t.value}); SEL = clampK(TP()); render(); } }
+  else if (t.id === 'restore') restore(t);
+  else if (t.dataset.ev) evChange(t);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.in === 't') onTestInput(t);
+  else if (t.id === 'q') { UI.q = t.value; const r = $('#qres'); if (r) r.innerHTML = searchRes(UI.q); }
+  else if (/^c[prw]$/.test(t.id)) calcOut();
+});
+let lastT = todayK();
+setInterval(() => { const t = todayK(); if (t !== lastT) { if (SEL === clampK(toPlan(lastT))) SEL = clampK(TP()); lastT = t; scheduleRender(); } }, 60000);
+
+render();
+SYNC.start();
+}
+</script>
+</body>
+</html>
